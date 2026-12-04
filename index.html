@@ -1,0 +1,3605 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#FFF9FB" />
+  <title>AI 心晴日記 壓力管理｜六頁式手機 App 友善版（含第6頁脆皮捏捏）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* 全域色彩變數與自訂視覺風格 */
+    :root {
+      --bg-cream: #FFF9FB;
+      --sage: #5FA88B;
+      --sage-dark: #3E8267;
+      --lavender: #9B82DB;
+      --berry: #FF8FAB;
+      --ink: #2F3E46;
+      --selected-red-bg: #FFCCD5;
+      --selected-red-border: #E11D48;
+      --selected-red-text: #881337;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(circle at 10% 12%, rgba(255, 143, 171, 0.16) 0%, transparent 34%),
+        radial-gradient(circle at 90% 18%, rgba(155, 130, 219, 0.16) 0%, transparent 36%),
+        radial-gradient(circle at 50% 88%, rgba(95, 168, 139, 0.14) 0%, transparent 42%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans TC", sans-serif;
+      overflow-x: hidden;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid rgba(255, 143, 171, 0.25);
+      box-shadow: 0 12px 30px -12px rgba(155, 130, 219, 0.18), 0 4px 12px -4px rgba(47, 62, 70, 0.05);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+    }
+
+    .pop-btn {
+      min-height: 44px;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .pop-btn:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+    }
+
+    .pop-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(225, 29, 72, 0.45);
+      outline-offset: 2px;
+    }
+
+    /* 全局按鍵選中反紅樣式：#FFCCD5 底色、2px solid #E11D48 紅框、#881337 深紅字 */
+    .btn-selected-red {
+      background-color: #FFCCD5 !important;
+      border: 2px solid #E11D48 !important;
+      color: #881337 !important;
+      font-weight: 800 !important;
+      box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.18), 0 6px 14px -6px rgba(225, 29, 72, 0.3) !important;
+    }
+
+    .breath-ring {
+      transition: transform 0.85s ease-in-out, background-color 0.7s ease;
+    }
+
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(3deg); }
+    }
+
+    .float-badge {
+      animation: floatBob 3.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.65; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .playing-dot {
+      animation: pulseSoft 1.3s infinite ease-in-out;
+    }
+
+    @keyframes popToast {
+      0% { opacity: 0; transform: translate(-50%, 12px) scale(0.92); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -8px) scale(0.95); }
+    }
+
+    .cute-toast {
+      animation: popToast 2.6s ease forwards;
+    }
+
+    /* 防滑動誤觸：在第六頁脆皮捏捏互動畫布上停用瀏覽器預設捲動與文字選取 */
+    #foodStage {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 手機底部導覽安全區 */
+    .bottom-tab-bar {
+      padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .workspace-bottom-spacer {
+      padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    input[type="range"] {
+      accent-color: #E11D48;
+      min-height: 36px;
+    }
+
+    /* 防止 iOS Safari 點擊表單自動放大：所有可輸入元素字級 >= 16px */
+    input[type="text"],
+    input[type="month"],
+    input[type="range"],
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- =========================================================
+       第一頁：純封面（#page-1）
+       ========================================================= -->
+  <section id="page-1" class="min-h-screen flex items-center justify-center px-4 py-8">
+    <div class="max-w-xl w-full glass-card rounded-3xl p-7 sm:p-11 text-center space-y-6">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFE8EF] text-[#881337] border border-[#E11D48]/35 text-xs sm:text-sm font-extrabold">
+        <span class="float-badge text-base">🌸</span>
+        <span>心情溫度計 BSRS-5 × PHQ-9 × 月度改善 × 脆皮捏捏 ASMR</span>
+      </div>
+
+      <div class="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-br from-[#FFCCD5] via-[#FF8FAB] to-[#F43F5E] text-[#881337] flex items-center justify-center text-5xl shadow-lg float-badge border-2 border-[#E11D48]/40">
+        🍓
+      </div>
+
+      <div class="space-y-3">
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#2F3E46]">
+          AI 心晴日記 壓力管理
+        </h1>
+        <p class="text-sm sm:text-base text-[#52796F] max-w-md mx-auto leading-relaxed">
+          結合衛福部「心情溫度計」與「PHQ-9 憂鬱評估量表」，隨時覺察情緒狀態、設定每月自我改善目標、追蹤跨月曲線，並在第六頁體驗食物系脆皮捏捏樂 ASMR 舒壓！
+        </p>
+      </div>
+
+      <div class="pt-2 space-y-3">
+        <button type="button" id="goToPage2Btn"
+          class="pop-btn w-full px-6 py-4 rounded-2xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] font-extrabold text-base sm:text-lg shadow-md cursor-pointer">
+          開始填寫基本資料（進入第二頁） →
+        </button>
+
+        <button type="button" id="quickResumeBtn"
+          class="hidden pop-btn w-full px-5 py-3 rounded-2xl bg-white hover:bg-[#FFF0F5] border-2 border-[#6B9080]/35 text-[#2F3E46] font-bold text-sm cursor-pointer">
+          ✨ 已有個人檔案，直接進入第三頁量表
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       第二頁：基本資料與作息必填頁（#page-2）
+       ========================================================= -->
+  <section id="page-2" class="min-h-screen flex items-center justify-center px-3.5 sm:px-4 py-6 sm:py-10 hidden">
+    <div class="max-w-4xl w-full glass-card rounded-3xl p-5 sm:p-9 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#FF8FAB]/25 pb-4">
+        <div>
+          <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">第二頁・基本資料與作息設定</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-[#2F3E46] mt-2">
+            建立你的個人照護與身分別檔案
+          </h2>
+          <p class="text-xs sm:text-sm text-[#52796F] mt-1">
+            請完成以下 5 項必填欄位才可進入第三頁（選中按鍵會整個反紅）。
+          </p>
+        </div>
+        <button type="button" id="backToPage1Btn"
+          class="pop-btn text-xs sm:text-sm px-4 py-2 rounded-2xl border-2 border-[#E11D48]/40 bg-[#FFF0F5] hover:bg-[#FFE2E8] text-[#881337] font-bold cursor-pointer">
+          ← 返回封面
+        </button>
+      </div>
+
+      <!-- 即時必填進度條 0/5 ~ 5/5 -->
+      <div class="space-y-1.5 sticky top-0 z-20 bg-white/95 backdrop-blur-xs py-2 px-3 rounded-2xl border border-[#E11D48]/20">
+        <div class="flex items-center justify-between text-xs font-extrabold gap-2">
+          <span id="gateProgressLabel" class="text-[#881337] shrink-0">必填進度：0 / 5 項</span>
+          <span id="gateReadyHint" class="text-rose-600 truncate">尚有必填項目未完成</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-[#FFE8EF] overflow-hidden border border-[#E11D48]/25">
+          <div id="gateProgressBar" class="h-full bg-gradient-to-r from-[#FF8FAB] to-[#E11D48] transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <form id="onboardingForm" class="space-y-4" novalidate>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          <!-- (1) 暱稱 -->
+          <div class="p-4 rounded-2xl bg-[#FFF9FB] border-2 border-[#FF8FAB]/25 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="gateNicknameInput" class="text-sm font-extrabold text-[#2F3E46]">
+                (1) 暱稱 <span class="text-rose-600">*</span>
+              </label>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#FFE2E8] text-[#881337] font-bold">必填 1/5</span>
+            </div>
+            <input id="gateNicknameInput" type="text" maxlength="20" autocomplete="nickname"
+              placeholder="輸入暱稱（例：小桃、阿凱、晚安熊）"
+              class="mobile-focus-input w-full px-3.5 py-2.5 rounded-xl border-2 border-[#E11D48]/25 bg-white focus:outline-none focus:border-[#E11D48] text-[#2F3E46]" />
+
+            <div class="pt-1 space-y-1.5">
+              <span class="block text-xs text-[#52796F] font-semibold">選擇可愛頭像：</span>
+              <div id="gateAvatarChoices" class="grid grid-cols-6 gap-2">
+                <button type="button" data-avatar="🍓" aria-pressed="true" class="gate-avatar-btn pop-btn rounded-xl border-2 border-[#E11D48]/25 bg-white hover:bg-[#FFF0F5] text-xl flex items-center justify-center cursor-pointer">🍓</button>
+                <button type="button" data-avatar="🐻" aria-pressed="false" class="gate-avatar-btn pop-btn rounded-xl border-2 border-[#E11D48]/25 bg-white hover:bg-[#FFF0F5] text-xl flex items-center justify-center cursor-pointer">🐻</button>
+                <button type="button" data-avatar="🐰" aria-pressed="false" class="gate-avatar-btn pop-btn rounded-xl border-2 border-[#E11D48]/25 bg-white hover:bg-[#FFF0F5] text-xl flex items-center justify-center cursor-pointer">🐰</button>
+                <button type="button" data-avatar="🐱" aria-pressed="false" class="gate-avatar-btn pop-btn rounded-xl border-2 border-[#E11D48]/25 bg-white hover:bg-[#FFF0F5] text-xl flex items-center justify-center cursor-pointer">🐱</button>
+                <button type="button" data-avatar="🦊" aria-pressed="false" class="gate-avatar-btn pop-btn rounded-xl border-2 border-[#E11D48]/25 bg-white hover:bg-[#FFF0F5] text-xl flex items-center justify-center cursor-pointer">🦊</button>
+                <button type="button" data-avatar="🌙" aria-pressed="false" class="gate-avatar-btn pop-btn rounded-xl border-2 border-[#E11D48]/25 bg-white hover:bg-[#FFF0F5] text-xl flex items-center justify-center cursor-pointer">🌙</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- (2) 性別 -->
+          <div class="p-4 rounded-2xl bg-[#FFF9FB] border-2 border-[#FF8FAB]/25 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold text-[#2F3E46]">
+                (2) 性別 <span class="text-rose-600">*</span>
+              </span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#FFE2E8] text-[#881337] font-bold">必填 2/5</span>
+            </div>
+            <p class="text-xs text-[#52796F]">請單選性別（選中整個按鍵反紅）：</p>
+            <div id="gateGenderGroup" class="grid grid-cols-2 gap-2.5">
+              <button type="button" data-gender="女生" aria-pressed="false" class="gate-gender-btn pop-btn py-2.5 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] text-sm font-semibold cursor-pointer">🌸 女生</button>
+              <button type="button" data-gender="男生" aria-pressed="false" class="gate-gender-btn pop-btn py-2.5 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] text-sm font-semibold cursor-pointer">🌿 男生</button>
+              <button type="button" data-gender="非二元或多元" aria-pressed="false" class="gate-gender-btn pop-btn py-2.5 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] text-sm font-semibold cursor-pointer">✨ 非二元或多元</button>
+              <button type="button" data-gender="不透露" aria-pressed="false" class="gate-gender-btn pop-btn py-2.5 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] text-sm font-semibold cursor-pointer">🫧 不透露</button>
+            </div>
+          </div>
+
+          <!-- (3) 用藥紀錄 -->
+          <div class="p-4 rounded-2xl bg-[#FFF9FB] border-2 border-[#FF8FAB]/25 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold text-[#2F3E46]">
+                (3) 用藥紀錄 <span class="text-rose-600">*</span>
+              </span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#FFE2E8] text-[#881337] font-bold">必填 3/5</span>
+            </div>
+            <p class="text-xs text-[#52796F]">可複選用藥類別並勾選下方確認：</p>
+            <div id="gateMedGroup" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" data-med="無固定用藥" aria-pressed="false" class="gate-med-btn pop-btn text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border-2 border-[#6B9080]/30 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] font-semibold text-left cursor-pointer">無固定用藥</button>
+              <button type="button" data-med="助眠或抗焦慮處方" aria-pressed="false" class="gate-med-btn pop-btn text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border-2 border-[#6B9080]/30 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] font-semibold text-left cursor-pointer">助眠或抗焦慮處方</button>
+              <button type="button" data-med="情緒調節用藥" aria-pressed="false" class="gate-med-btn pop-btn text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border-2 border-[#6B9080]/30 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] font-semibold text-left cursor-pointer">情緒調節用藥</button>
+              <button type="button" data-med="維他命或保健品" aria-pressed="false" class="gate-med-btn pop-btn text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border-2 border-[#6B9080]/30 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] font-semibold text-left cursor-pointer">維他命或保健品</button>
+              <button type="button" data-med="其他日常用藥" aria-pressed="false" class="gate-med-btn pop-btn text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border-2 border-[#6B9080]/30 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] font-semibold text-left cursor-pointer sm:col-span-2">其他日常用藥</button>
+            </div>
+            <input id="gateMedNoteInput" type="text" placeholder="補充藥物名稱、服用時段或注意事項（選填）"
+              class="mobile-focus-input w-full px-3.5 py-2.5 rounded-xl border-2 border-[#6B9080]/25 bg-white focus:outline-none focus:border-[#E11D48] text-[#2F3E46]" />
+            <label class="flex items-start gap-2.5 text-xs sm:text-sm text-[#2F3E46] pt-1 cursor-pointer font-bold min-h-[44px]">
+              <input id="gateMedConfirmCheck" type="checkbox" class="rounded accent-[#E11D48] w-5 h-5 mt-0.5 shrink-0" />
+              <span>我已確認以上用藥紀錄（處方藥物請依醫師指示服用）</span>
+            </label>
+          </div>
+
+          <!-- (4) 睡眠時數 -->
+          <div class="p-4 rounded-2xl bg-[#FFF9FB] border-2 border-[#FF8FAB]/25 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold text-[#2F3E46]">
+                (4) 睡眠時數 <span class="text-rose-600">*</span>
+              </span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#FFE2E8] text-[#881337] font-bold">必填 4/5</span>
+            </div>
+            <p class="text-xs text-[#52796F]">請單選近期平均睡眠時數（選中整個反紅）：</p>
+            <div id="gateSleepGroup" class="grid grid-cols-2 gap-2.5">
+              <button type="button" data-sleep="5小時以下" aria-pressed="false" class="gate-sleep-btn pop-btn py-3 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] text-sm font-semibold cursor-pointer">🪫 5小時以下</button>
+              <button type="button" data-sleep="5–6小時" aria-pressed="false" class="gate-sleep-btn pop-btn py-3 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] text-sm font-semibold cursor-pointer">🌥️ 5–6小時</button>
+              <button type="button" data-sleep="7–8小時" aria-pressed="false" class="gate-sleep-btn pop-btn py-3 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] text-sm font-semibold cursor-pointer">🌿 7–8小時</button>
+              <button type="button" data-sleep="8小時以上" aria-pressed="false" class="gate-sleep-btn pop-btn py-3 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] text-sm font-semibold cursor-pointer">✨ 8小時以上</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- (5) 身分（只區分「💼 上班族」與「🎓 學生」二選一） -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-[#FFF9FB] border-2 border-[#FF8FAB]/30 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-extrabold text-[#2F3E46]">
+              (5) 身分選擇 <span class="text-rose-600">*</span>
+            </span>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#FFE2E8] text-[#881337] font-bold">必填 5/5（二選一反紅）</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" id="gateRoleWorkerBtn" data-role="上班族" aria-pressed="false"
+              class="gate-role-btn pop-btn p-4 rounded-2xl border-2 border-[#6B9080]/30 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] text-left cursor-pointer space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-base sm:text-lg font-extrabold">💼 上班族</span>
+                <span id="workerRoleBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600">點此選擇</span>
+              </div>
+              <p class="text-xs opacity-85">針對職場會議、專案負荷、通勤疲憊與下班界線量身推薦舒壓方式</p>
+            </button>
+
+            <button type="button" id="gateRoleStudentBtn" data-role="學生" aria-pressed="false"
+              class="gate-role-btn pop-btn p-4 rounded-2xl border-2 border-[#6B9080]/30 bg-white hover:bg-[#FFF0F5] text-[#2F3E46] text-left cursor-pointer space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-base sm:text-lg font-extrabold">🎓 學生</span>
+                <span id="studentRoleBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600">點此選擇</span>
+              </div>
+              <p class="text-xs opacity-85">針對考試複習、報告死線、同儕人際與讀書專注量身推薦舒壓方式</p>
+            </button>
+          </div>
+        </div>
+
+        <div id="gateValidationAlert" role="alert" class="hidden p-3.5 rounded-2xl bg-rose-50 border-2 border-[#E11D48] text-[#881337] text-xs sm:text-sm font-bold leading-relaxed"></div>
+
+        <div class="pt-1 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p class="text-[11px] text-gray-500 leading-relaxed">
+            🩺 說明：本工具提供標準化心理量表自我覺察、月度目標管理、舒壓建議與脆皮捏捏 ASMR，非醫療診斷工具。
+          </p>
+          <button type="submit" id="enterPage3Btn" disabled
+            class="pop-btn w-full sm:w-auto px-7 py-4 rounded-2xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] font-extrabold text-base shadow-md cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0">
+            完成填寫，進入第三頁 →
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       工作區外殼（包含第三頁、第四頁、第五頁、第六頁脆皮捏捏與六頁導覽列）
+       ========================================================= -->
+  <div id="workspaceShell" class="hidden workspace-bottom-spacer md:pb-12">
+
+    <!-- 精簡頂部品牌列（手機單行高效率，桌機顯示完整資訊與六頁導覽列） -->
+    <header class="sticky top-0 z-30 backdrop-blur-md bg-[#FDFBF7]/95 border-b-2 border-[#FF8FAB]/25">
+      <div class="max-w-6xl mx-auto px-3.5 sm:px-4 py-2.5 sm:py-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="float-badge w-10 h-10 rounded-2xl bg-[#FFCCD5] border-2 border-[#E11D48] text-[#881337] flex items-center justify-center text-xl shadow-xs shrink-0">
+              <span id="headerAvatarEmoji">🍓</span>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-[#2F3E46] truncate">AI 心晴日記</h1>
+                <span id="headerUserBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48] truncate max-w-[140px] sm:max-w-none">🍓 旅人</span>
+                <span id="headerRoleBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#FFE2E8] text-[#881337] border border-[#E11D48]/50 shrink-0">💼 上班族</span>
+              </div>
+              <p id="headerProfileSubtext" class="text-[11px] text-[#52796F] truncate">睡眠：7–8小時 ｜ 用藥：無固定用藥</p>
+            </div>
+          </div>
+
+          <span id="todayDateLabel" class="text-[11px] sm:text-xs font-extrabold text-[#881337] bg-[#FFE2E8] border border-[#E11D48]/35 px-2.5 py-1 rounded-full shrink-0"></span>
+        </div>
+
+        <!-- 桌機版頂部六頁導覽切換列（md 以上顯示；手機版改用底部拇指導覽列） -->
+        <nav aria-label="桌機版六頁主導覽列" class="hidden md:flex flex-wrap items-center gap-1.5 bg-[#FFF9FB] p-1.5 rounded-2xl border border-[#E11D48]/25">
+          <button type="button" data-nav-page="1" aria-pressed="false" class="six-page-nav-btn pop-btn text-xs lg:text-sm px-3 py-2 rounded-xl border-2 border-transparent text-[#2F3E46] hover:bg-[#FFF0F5] font-bold cursor-pointer">
+            第1頁封面
+          </button>
+          <button type="button" data-nav-page="2" aria-pressed="false" class="six-page-nav-btn pop-btn text-xs lg:text-sm px-3 py-2 rounded-xl border-2 border-transparent text-[#2F3E46] hover:bg-[#FFF0F5] font-bold cursor-pointer">
+            第2頁基本資料
+          </button>
+          <button type="button" data-nav-page="3" aria-pressed="true" class="six-page-nav-btn btn-selected-red pop-btn text-xs lg:text-sm px-3 py-2 rounded-xl border-2 border-transparent text-[#2F3E46] hover:bg-[#FFF0F5] font-bold cursor-pointer">
+            第3頁官方量表與舒壓
+          </button>
+          <button type="button" data-nav-page="4" aria-pressed="false" class="six-page-nav-btn pop-btn text-xs lg:text-sm px-3 py-2 rounded-xl border-2 border-transparent text-[#2F3E46] hover:bg-[#FFF0F5] font-bold cursor-pointer">
+            第4頁每月改善目標
+          </button>
+          <button type="button" data-nav-page="5" aria-pressed="false" class="six-page-nav-btn pop-btn text-xs lg:text-sm px-3 py-2 rounded-xl border-2 border-transparent text-[#2F3E46] hover:bg-[#FFF0F5] font-bold cursor-pointer">
+            第5頁歷史紀錄與分析圖
+          </button>
+          <button type="button" data-nav-page="6" aria-pressed="false" class="six-page-nav-btn pop-btn text-xs lg:text-sm px-3 py-2 rounded-xl border-2 border-transparent text-[#2F3E46] hover:bg-[#FFF0F5] font-bold cursor-pointer">
+            第6頁脆皮捏捏
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-3.5 sm:px-4 pt-4 sm:pt-6 space-y-5">
+
+      <!-- =========================================================
+           第三頁：官方雙量表提問、情緒狀態分析與分眾舒壓推薦（#page-3）
+           ========================================================= -->
+      <section id="page-3" class="workspace-page space-y-5">
+
+        <!-- 兩份官方臨床量表提問表單 -->
+        <div class="glass-card rounded-3xl p-4 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#FF8FAB]/25 pb-4">
+            <div>
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">第三頁・官方雙量表心理健康提問</span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-[#2F3E46] mt-1.5">🩺 心情溫度計（BSRS-5）＋ 憂鬱評估（PHQ-9）</h2>
+              <p class="text-xs sm:text-sm text-[#52796F] mt-0.5">
+                請依真實感受點選下方選項（所有選項選中後會整個反紅，預設皆為 0 分）。
+              </p>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+              <span id="touchedProgressBadge" class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-[#FFF0F5] text-[#881337] border border-[#E11D48]/30">
+                已檢視：0 / 15 題
+              </span>
+              <button type="button" id="resetScalesBtn" class="pop-btn text-xs px-3.5 py-2 rounded-xl border-2 border-[#E11D48]/40 bg-[#FFF0F5] hover:bg-[#FFE2E8] text-[#881337] font-extrabold cursor-pointer">
+                🔄 全部重設
+              </button>
+            </div>
+          </div>
+
+          <!-- (A) 台灣衛生福利部官方「心情溫度計（BSRS-5）」 -->
+          <div class="p-3.5 sm:p-5 rounded-2xl bg-[#FFF9FB] border-2 border-[#E11D48]/25 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">(A) 台灣衛生福利部官方量表</span>
+                <h3 class="text-base sm:text-lg font-extrabold text-[#2F3E46] mt-1">🌡️ 心情溫度計（BSRS-5 簡式健康量表）</h3>
+                <p class="text-xs text-[#52796F]">請回想「最近一星期（含今天）」，下列問題讓你感到困擾或苦惱的程度：</p>
+              </div>
+              <div id="bsrsLiveScorePill" class="text-xs sm:text-sm font-extrabold px-3.5 py-1.5 rounded-2xl bg-[#FFE2E8] text-[#881337] border border-[#E11D48]/40">
+                前 5 題即時總分：0 / 20 分
+              </div>
+            </div>
+
+            <div class="text-[11px] text-[#52796F] bg-white px-3 py-2 rounded-xl border border-[#E11D48]/15 font-bold">
+              評分標準：0 完全沒有 ｜ 1 輕微 ｜ 2 中等程度 ｜ 3 厲害 ｜ 4 非常厲害
+            </div>
+
+            <div id="bsrsCoreQuestionsWrap" class="space-y-3"></div>
+
+            <!-- BSRS-5 第 6 題自殺意念獨立評估 -->
+            <div class="p-3.5 sm:p-4 rounded-2xl bg-rose-50/85 border-2 border-[#E11D48]/45 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-extrabold text-[#881337]">
+                  第 6 題（獨立評估，不計入前五題總分）：有自殺的想法
+                </span>
+                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-white text-[#881337] border border-[#E11D48]/40">≥1 分啟動 1925 關懷提醒</span>
+              </div>
+              <div id="bsrsQ6ButtonsWrap" class="grid grid-cols-1 sm:grid-cols-5 gap-2"></div>
+            </div>
+          </div>
+
+          <!-- (B) 國際官方認證「憂鬱評估量表（PHQ-9）」 -->
+          <div class="p-3.5 sm:p-5 rounded-2xl bg-[#FDFBF7] border-2 border-[#6B9080]/25 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFE2E8] text-[#881337] border border-[#E11D48]/40">(B) 國際官方認證篩檢量表</span>
+                <h3 class="text-base sm:text-lg font-extrabold text-[#2F3E46] mt-1">📋 憂鬱評估量表（PHQ-9 病人健康問卷）</h3>
+                <p class="text-xs text-[#52796F]">請回想「過去兩星期」內，下列問題困擾你的頻率有多高：</p>
+              </div>
+              <div id="phq9LiveScorePill" class="text-xs sm:text-sm font-extrabold px-3.5 py-1.5 rounded-2xl bg-[#FFE2E8] text-[#881337] border border-[#E11D48]/40">
+                PHQ-9 即時總分：0 / 27 分
+              </div>
+            </div>
+
+            <div class="text-[11px] text-[#52796F] bg-white px-3 py-2 rounded-xl border border-[#6B9080]/20 font-bold">
+              評分標準：0 完全沒有 ｜ 1 幾天 ｜ 2 一半以上天數 ｜ 3 幾乎每天
+            </div>
+
+            <div id="phq9QuestionsWrap" class="space-y-3"></div>
+
+            <!-- PHQ-9 功能影響程度選項（手機端單欄寬大按鈕，桌機 4 欄） -->
+            <div class="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#6B9080]/25 space-y-2.5">
+              <p class="text-xs sm:text-sm font-extrabold text-[#2F3E46]">
+                若你勾選了任何問題，這些困擾讓你完成工作、學業、處理家務或與人相處的困難程度如何？
+              </p>
+              <div id="phq9FunctionGroup" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <button type="button" data-fn="完全沒有困難" aria-pressed="true" class="phq9-fn-btn pop-btn text-xs sm:text-sm py-2.5 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-[#FDFBF7] hover:bg-[#FFF0F5] text-[#2F3E46] font-bold cursor-pointer">完全沒有困難</button>
+                <button type="button" data-fn="有點困難" aria-pressed="false" class="phq9-fn-btn pop-btn text-xs sm:text-sm py-2.5 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-[#FDFBF7] hover:bg-[#FFF0F5] text-[#2F3E46] font-bold cursor-pointer">有點困難</button>
+                <button type="button" data-fn="非常困難" aria-pressed="false" class="phq9-fn-btn pop-btn text-xs sm:text-sm py-2.5 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-[#FDFBF7] hover:bg-[#FFF0F5] text-[#2F3E46] font-bold cursor-pointer">非常困難</button>
+                <button type="button" data-fn="極度困難" aria-pressed="false" class="phq9-fn-btn pop-btn text-xs sm:text-sm py-2.5 px-3 rounded-xl border-2 border-[#6B9080]/25 bg-[#FDFBF7] hover:bg-[#FFF0F5] text-[#2F3E46] font-bold cursor-pointer">極度困難</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- (C) 補充目前情境或想說的話（選填文字欄） -->
+          <div class="p-3.5 sm:p-5 rounded-2xl bg-[#FFF9FB] border-2 border-[#FF8FAB]/25 space-y-2.5">
+            <label for="contextNoteInput" class="block text-sm font-extrabold text-[#2F3E46]">
+              (C) 補充目前情境或想說的話（選填）
+            </label>
+            <textarea id="contextNoteInput" rows="3" placeholder="寫下最近讓你感到緊繃、疲憊或想被傾聽的事情（選填）……"
+              class="mobile-focus-input w-full p-3.5 rounded-2xl border-2 border-[#E11D48]/25 bg-white focus:outline-none focus:border-[#E11D48] text-[#2F3E46] leading-relaxed"></textarea>
+          </div>
+
+          <button id="submitDualScaleBtn" type="button"
+            class="pop-btn w-full py-4 px-6 rounded-2xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] font-extrabold text-base shadow-md flex items-center justify-center gap-2 cursor-pointer">
+            <span>✨ 送出官方量表並分析情緒狀態</span>
+          </button>
+        </div>
+
+        <!-- 分析結果呈現區 -->
+        <div id="page3AnalysisCard" class="glass-card rounded-3xl p-4 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#FF8FAB]/25 pb-4">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-[#2F3E46]">📊 綜合情緒狀態判讀、本月目標對照與專屬舒壓</h2>
+              <p id="analysisSubtitle" class="text-xs text-[#52796F] mt-0.5">送出上方雙量表後，將自動儲存至本機並產生完整判讀報告</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <button type="button" id="jumpToPage4Btn" class="pop-btn flex-1 sm:flex-initial text-xs px-3 py-2 rounded-xl bg-[#FFF0F5] hover:bg-[#FFE2E8] border-2 border-[#E11D48]/45 text-[#881337] font-extrabold cursor-pointer">
+                🎯 第4頁本月目標
+              </button>
+              <button type="button" id="jumpToPage5Btn" class="pop-btn flex-1 sm:flex-initial text-xs px-3 py-2 rounded-xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] font-extrabold cursor-pointer">
+                📈 第5頁分析圖
+              </button>
+              <button type="button" id="jumpToPage6Btn" class="pop-btn flex-1 sm:flex-initial text-xs px-3 py-2 rounded-xl bg-[#FFF0F5] hover:bg-[#FFE2E8] border-2 border-[#E11D48]/45 text-[#881337] font-extrabold cursor-pointer">
+                🍓 第6頁脆皮捏捏
+              </button>
+            </div>
+          </div>
+
+          <!-- BSRS-5 第 6 題 或 PHQ-9 第 9 題 關懷警示 -->
+          <div id="crisisWarningBanner" role="alert" class="hidden p-4 sm:p-5 rounded-2xl bg-rose-100 border-2 border-[#E11D48] text-[#881337] space-y-1.5">
+            <div class="text-sm sm:text-base font-extrabold">🚨 生命關懷與 24 小時專業支持提醒</div>
+            <p id="crisisWarningText" class="text-xs sm:text-sm leading-relaxed font-bold"></p>
+            <div class="pt-1 flex flex-wrap gap-2">
+              <a href="tel:1925" class="pop-btn inline-flex items-center px-3.5 py-2 rounded-xl bg-white border-2 border-[#E11D48] text-[#881337] text-xs font-extrabold">
+                📞 撥打 1925 安心專線
+              </a>
+              <a href="tel:1995" class="pop-btn inline-flex items-center px-3.5 py-2 rounded-xl bg-white border-2 border-[#E11D48] text-[#881337] text-xs font-extrabold">
+                📞 撥打 1995 生命線
+              </a>
+            </div>
+          </div>
+
+          <!-- 雙量表官方分數與分級卡 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-[#FFF0F5] border-2 border-[#E11D48]/30 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-[#881337]">🌡️ 心情溫度計（BSRS-5 前 5 題）</span>
+                <span id="resBsrsBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">尚未送出</span>
+              </div>
+              <div id="resBsrsTitle" class="text-base sm:text-lg font-extrabold text-[#2F3E46]">請先完成上方量表提問</div>
+              <p id="resBsrsDesc" class="text-xs text-[#2F3E46]/85 leading-relaxed">
+                官方分級：0–5 身心適應良好、6–9 輕度情緒困擾、10–14 中度情緒困擾、≥15 重度情緒困擾。
+              </p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#F3F0FA]/80 border-2 border-[#8E7DBE]/30 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-[#5B4886]">📋 憂鬱評估量表（PHQ-9 共 9 題）</span>
+                <span id="resPhq9Badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">尚未送出</span>
+              </div>
+              <div id="resPhq9Title" class="text-base sm:text-lg font-extrabold text-[#2F3E46]">請先完成上方量表提問</div>
+              <p id="resPhq9Desc" class="text-xs text-[#2F3E46]/85 leading-relaxed">
+                官方分級：0–4 極輕微、5–9 輕度、10–14 中度、15–19 中重度、20–27 重度憂鬱困擾。
+              </p>
+            </div>
+          </div>
+
+          <!-- 綜合情緒狀態判讀 ＋ 與第四頁本月改善目標對照提醒 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 sm:p-5 rounded-2xl bg-[#EAF4F4]/75 border border-[#6B9080]/30 space-y-2">
+              <div class="text-xs sm:text-sm font-extrabold text-[#2F3E46]">🤍 綜合情緒狀態判讀（結合雙量表分數與高分症狀）</div>
+              <div id="resHighDimsWrap" class="flex flex-wrap gap-1.5"></div>
+              <p id="resComprehensiveText" class="text-xs sm:text-sm leading-relaxed text-[#2F3E46]">
+                送出官方量表後，這裡將綜合你的心情溫度計、PHQ-9 分數、高分困擾項目與睡眠狀態，整理溫和客觀的自我覺察摘要。
+              </p>
+            </div>
+
+            <div class="p-4 sm:p-5 rounded-2xl bg-[#FFF9FB] border-2 border-[#E11D48]/25 space-y-2">
+              <div class="text-xs sm:text-sm font-extrabold text-[#881337]">🎯 與「第4頁本月改善目標」對照提醒</div>
+              <p id="resMonthlyGoalCompareText" class="text-xs sm:text-sm leading-relaxed text-[#2F3E46]">
+                系統將自動比對你目前量表得分與第 4 頁設定的本月理想目標門檻（BSRS-5 與 PHQ-9 目標分數），提醒你目前的達成進度。
+              </p>
+            </div>
+          </div>
+
+          <!-- 依據「情緒狀態 × 上班族或學生身分別」推薦的 3 項具體舒壓方式 -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-[#FDFBF7] border-2 border-[#E11D48]/25 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="roleRecommendHeading" class="text-sm sm:text-base font-extrabold text-[#2F3E46]">
+                🌿 依據情緒狀態與身分別推薦的 3 項具體舒壓方式
+              </h3>
+              <span id="roleRecommendPill" class="text-xs font-extrabold px-3 py-1 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">專屬推薦</span>
+            </div>
+            <div id="roleThreeCardsWrap" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+          </div>
+
+          <!-- 內建可直接一鍵啟動的 Web Audio 療癒音景播放器 ＋ 4-7-8 呼吸引導器 -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
+            <!-- Web Audio 療癒音景播放器 (7 欄) -->
+            <div class="lg:col-span-7 p-4 sm:p-5 rounded-2xl bg-white border-2 border-[#6B9080]/25 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-extrabold text-[#2F3E46]">🎧 內建 Web Audio 療癒音景播放器</h3>
+                  <p class="text-xs text-[#52796F]">即時合成自然聲波（支援切回 App 自動狀態同步）</p>
+                </div>
+                <span id="audioStateBadge" class="text-xs px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 font-bold shrink-0">已停止</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button type="button" data-sound="rain" aria-pressed="false" class="pop-btn sound-btn p-3 rounded-2xl border-2 border-[#6B9080]/25 bg-[#FDFBF7] hover:bg-[#FFF0F5] text-[#2F3E46] text-left cursor-pointer">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xl">🌧️</span>
+                    <span class="sound-indicator hidden w-2.5 h-2.5 rounded-full bg-[#E11D48] playing-dot"></span>
+                  </div>
+                  <div class="text-xs sm:text-sm font-extrabold mt-1">溫柔雨聲</div>
+                  <div class="text-[11px] opacity-80">撫平焦慮</div>
+                </button>
+
+                <button type="button" data-sound="waves" aria-pressed="false" class="pop-btn sound-btn p-3 rounded-2xl border-2 border-[#6B9080]/25 bg-[#FDFBF7] hover:bg-[#FFF0F5] text-[#2F3E46] text-left cursor-pointer">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xl">🌊</span>
+                    <span class="sound-indicator hidden w-2.5 h-2.5 rounded-full bg-[#E11D48] playing-dot"></span>
+                  </div>
+                  <div class="text-xs sm:text-sm font-extrabold mt-1">深海潮汐</div>
+                  <div class="text-[11px] opacity-80">同步慢呼吸</div>
+                </button>
+
+                <button type="button" data-sound="breeze" aria-pressed="false" class="pop-btn sound-btn p-3 rounded-2xl border-2 border-[#6B9080]/25 bg-[#FDFBF7] hover:bg-[#FFF0F5] text-[#2F3E46] text-left cursor-pointer">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xl">🌲</span>
+                    <span class="sound-indicator hidden w-2.5 h-2.5 rounded-full bg-[#E11D48] playing-dot"></span>
+                  </div>
+                  <div class="text-xs sm:text-sm font-extrabold mt-1">森林微風</div>
+                  <div class="text-[11px] opacity-80">清爽專注</div>
+                </button>
+
+                <button type="button" data-sound="bowl" aria-pressed="false" class="pop-btn sound-btn p-3 rounded-2xl border-2 border-[#6B9080]/25 bg-[#FDFBF7] hover:bg-[#FFF0F5] text-[#2F3E46] text-left cursor-pointer">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xl">🪷</span>
+                    <span class="sound-indicator hidden w-2.5 h-2.5 rounded-full bg-[#E11D48] playing-dot"></span>
+                  </div>
+                  <div class="text-xs sm:text-sm font-extrabold mt-1">頌缽冥想音</div>
+                  <div class="text-[11px] opacity-80">睡前靜心</div>
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 bg-[#FFF9FB] px-3.5 py-2.5 rounded-xl border border-[#E11D48]/15">
+                <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+                  <label for="volumeSlider" class="text-xs font-extrabold text-[#2F3E46]">🔊 音景音量</label>
+                  <input id="volumeSlider" type="range" min="0" max="100" value="35" class="flex-1 cursor-pointer" />
+                  <span id="volumeLabel" class="text-xs font-extrabold text-[#881337] w-9 text-right">35%</span>
+                </div>
+                <button type="button" id="stopAudioBtn" class="pop-btn text-xs px-3.5 py-2 rounded-xl bg-rose-50 text-[#881337] border-2 border-[#E11D48]/50 hover:bg-rose-100 font-extrabold cursor-pointer">
+                  ⏹ 停止播放
+                </button>
+              </div>
+            </div>
+
+            <!-- 4-7-8 呼吸引導器 (5 欄，時間戳精準倒數) -->
+            <div class="lg:col-span-5 p-4 sm:p-5 rounded-2xl bg-white border-2 border-[#E11D48]/25 flex flex-col justify-between space-y-3">
+              <div>
+                <h3 class="text-base font-extrabold text-[#2F3E46]">🌬️ 4-7-8 呼吸引導器</h3>
+                <p class="text-xs text-[#52796F]">吸氣 4 秒 → 屏息 7 秒 → 吐氣 8 秒（時間戳精準計時）</p>
+              </div>
+
+              <div class="flex items-center justify-center py-2">
+                <div id="breathCircle" class="breath-ring w-28 h-28 rounded-full bg-[#EAF4F4] border-4 border-[#6B9080] flex flex-col items-center justify-center text-center shadow-inner">
+                  <span id="breathPhase" class="text-xs font-extrabold text-[#2F3E46]">準備開始</span>
+                  <span id="breathCount" class="text-2xl font-extrabold text-[#881337] mt-0.5">--</span>
+                </div>
+              </div>
+
+              <div class="flex gap-2.5">
+                <button id="startBreathBtn" type="button" class="pop-btn flex-1 py-2.5 rounded-xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] text-sm font-extrabold cursor-pointer">
+                  ▶ 開始呼吸
+                </button>
+                <button id="resetBreathBtn" type="button" class="pop-btn px-4 py-2.5 rounded-xl bg-white border-2 border-gray-200 hover:bg-gray-50 text-sm text-gray-700 font-bold cursor-pointer">
+                  重設
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           第四頁：每月自行設定改善目標（#page-4）
+           ========================================================= -->
+      <section id="page-4" class="workspace-page hidden space-y-5">
+        <div class="glass-card rounded-3xl p-4 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#FF8FAB]/25 pb-4">
+            <div>
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">第四頁・每月自我改善目標設定</span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-[#2F3E46] mt-1.5">🎯 每月心理健康與壓力管理改善目標</h2>
+              <p class="text-xs sm:text-sm text-[#52796F] mt-0.5">
+                為每個月份設定專屬改善方向、目標分數門檻與每日可執行的檢核小任務（選中按鍵整個反紅）。
+              </p>
+            </div>
+
+            <!-- 月份選擇器（預設當月 YYYY-MM，可切換不同月份） -->
+            <div class="flex items-center gap-2 bg-[#FFF0F5] px-3.5 py-2 rounded-2xl border-2 border-[#E11D48]/35 w-full sm:w-auto justify-between">
+              <label for="goalMonthPicker" class="text-xs font-extrabold text-[#881337] shrink-0">📅 設定月份：</label>
+              <input id="goalMonthPicker" type="month" class="font-extrabold text-[#2F3E46] bg-white px-2.5 py-1.5 rounded-xl border border-[#E11D48]/40 focus:outline-none focus:border-[#E11D48]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 左側 7 欄 -->
+            <div class="lg:col-span-7 space-y-4">
+
+              <!-- 1. 選擇本月主要改善方向 -->
+              <div class="p-4 rounded-2xl bg-[#FFF9FB] border-2 border-[#FF8FAB]/25 space-y-2.5">
+                <label class="block text-sm font-extrabold text-[#2F3E46]">1. 選擇本月主要改善方向（可複選，選中整個反紅）</label>
+                <div id="monthlyFocusOptionsWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+              </div>
+
+              <!-- 2. 自行輸入「本月具體改善行動目標」 -->
+              <div class="p-4 rounded-2xl bg-[#FFF9FB] border-2 border-[#FF8FAB]/25 space-y-2">
+                <label for="monthlyActionGoalInput" class="block text-sm font-extrabold text-[#2F3E46]">2. 本月具體改善行動目標</label>
+                <textarea id="monthlyActionGoalInput" rows="2" placeholder="例：每週至少 3 天睡前 30 分鐘不滑手機、壓力大時先做 4-7-8 呼吸 3 循環"
+                  class="mobile-focus-input w-full p-3 rounded-xl border-2 border-[#E11D48]/25 bg-white focus:outline-none focus:border-[#E11D48] text-[#2F3E46]"></textarea>
+              </div>
+
+              <!-- 3. 設定本月目標數值門檻 -->
+              <div class="p-4 rounded-2xl bg-[#FDFBF7] border-2 border-[#6B9080]/25 space-y-3">
+                <span class="block text-sm font-extrabold text-[#2F3E46]">3. 設定本月目標數值門檻</span>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="p-3 rounded-xl bg-white border border-[#E11D48]/20 space-y-1">
+                    <div class="flex items-center justify-between text-xs font-extrabold">
+                      <span class="text-[#2F3E46]">期望心情溫度計</span>
+                      <span id="targetBsrsBadge" class="px-2 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">≤ 5 分</span>
+                    </div>
+                    <input id="targetBsrsSlider" type="range" min="1" max="15" value="5" class="w-full cursor-pointer" />
+                    <div class="text-[11px] text-gray-500">BSRS-5 滿分 20（建議 ≤ 5 分）</div>
+                  </div>
+
+                  <div class="p-3 rounded-xl bg-white border border-[#E11D48]/20 space-y-1">
+                    <div class="flex items-center justify-between text-xs font-extrabold">
+                      <span class="text-[#2F3E46]">期望 PHQ-9 降至</span>
+                      <span id="targetPhq9Badge" class="px-2 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">≤ 4 分</span>
+                    </div>
+                    <input id="targetPhq9Slider" type="range" min="1" max="20" value="4" class="w-full cursor-pointer" />
+                    <div class="text-[11px] text-gray-500">PHQ-9 滿分 27（建議 ≤ 4 分）</div>
+                  </div>
+
+                  <div class="p-3 rounded-xl bg-white border border-[#E11D48]/20 space-y-1">
+                    <div class="flex items-center justify-between text-xs font-extrabold">
+                      <span class="text-[#2F3E46]">本月目標紀錄次數</span>
+                      <span id="targetCountBadge" class="px-2 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">4 次</span>
+                    </div>
+                    <input id="targetCountSlider" type="range" min="1" max="15" value="4" class="w-full cursor-pointer" />
+                    <div class="text-[11px] text-gray-500">建議每週至少 1 次追蹤</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. 本月自訂檢核小任務 -->
+              <div class="p-4 rounded-2xl bg-[#FFF9FB] border-2 border-[#FF8FAB]/25 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <span class="text-sm font-extrabold text-[#2F3E46]">4. 本月自訂檢核小任務（可勾選、刪除）</span>
+                  <span id="checklistRateBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">達成率：0%</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="newTaskInput" type="text" maxlength="50" placeholder="輸入本月小任務（例：睡前聽 5 分鐘頌缽音）"
+                    class="mobile-focus-input flex-1 px-3.5 py-2.5 rounded-xl border-2 border-[#E11D48]/25 bg-white focus:outline-none focus:border-[#E11D48] text-[#2F3E46]" />
+                  <button type="button" id="addMonthlyTaskBtn" class="pop-btn px-4 py-2.5 rounded-xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] text-sm font-extrabold cursor-pointer shrink-0">
+                    ＋ 新增任務
+                  </button>
+                </div>
+
+                <div id="monthlyChecklistWrap" class="space-y-2"></div>
+              </div>
+
+              <button type="button" id="saveMonthlyGoalBtn"
+                class="pop-btn w-full py-4 px-6 rounded-2xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] font-extrabold text-base shadow-md cursor-pointer">
+                💾 儲存本月改善目標設定
+              </button>
+            </div>
+
+            <!-- 右側 5 欄：本月改善目標卡片與最新量表達成進度比較 -->
+            <div class="lg:col-span-5 space-y-4">
+              <div class="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-[#FFF0F5] via-white to-[#F3F0FA] border-2 border-[#E11D48]/35 space-y-4 shadow-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">📌 本月改善目標總覽卡</span>
+                  <span id="goalCardMonthLabel" class="text-xs font-extrabold text-[#2F3E46]"></span>
+                </div>
+
+                <div class="space-y-2">
+                  <div class="text-xs font-bold text-[#52796F]">已選改善方向：</div>
+                  <div id="goalCardFocusBadges" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-white border border-[#E11D48]/20 space-y-1">
+                  <div class="text-xs font-extrabold text-[#881337]">✍️ 具體改善行動目標</div>
+                  <p id="goalCardActionText" class="text-xs sm:text-sm text-[#2F3E46] leading-relaxed">尚未輸入具體行動目標</p>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                  <div class="flex items-center justify-between text-xs font-extrabold text-[#2F3E46]">
+                    <span>檢核小任務完成率</span>
+                    <span id="goalCardTaskPctText" class="text-[#881337]">0%</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-[#FFE8EF] overflow-hidden border border-[#E11D48]/20">
+                    <div id="goalCardTaskBar" class="h-full bg-[#E11D48] transition-all duration-300" style="width: 0%;"></div>
+                  </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-[#EAF4F4]/80 border border-[#6B9080]/30 space-y-2">
+                  <div class="text-xs font-extrabold text-[#2F3E46]">📊 與該月最新官方量表分數比較</div>
+                  <div id="goalVsScoreCompareWrap" class="space-y-1.5 text-xs text-[#2F3E46]"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           第五頁：歷史紀錄與每月一次分析圖（#page-5）
+           ========================================================= -->
+      <section id="page-5" class="workspace-page hidden space-y-5">
+
+        <!-- 上半部：每月一次狀況改善分析圖 -->
+        <div class="glass-card rounded-3xl p-4 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#FF8FAB]/25 pb-4">
+            <div>
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">第五頁・跨月健康趨勢追蹤</span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-[#2F3E46] mt-1.5">📈 每月一次狀況改善分析圖</h2>
+              <p class="text-xs sm:text-sm text-[#52796F] mt-0.5">
+                依月份（YYYY-MM）彙整每月代表分數，觀察「心情溫度計 BSRS-5」與「憂鬱量表 PHQ-9」是否逐步改善。
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 bg-[#FFF0F5] p-1.5 rounded-2xl border border-[#E11D48]/30 w-full sm:w-auto">
+              <button type="button" id="modeWithSampleBtn" aria-pressed="true" class="chart-mode-btn btn-selected-red pop-btn text-xs px-3 py-2 rounded-xl border-2 border-transparent text-[#2F3E46] font-bold cursor-pointer">
+                含歷史趨勢範例
+              </button>
+              <button type="button" id="modeRealOnlyBtn" aria-pressed="false" class="chart-mode-btn pop-btn text-xs px-3 py-2 rounded-xl border-2 border-transparent text-[#2F3E46] font-bold cursor-pointer">
+                僅看我的真實紀錄
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div class="lg:col-span-7 bg-[#FDFBF7] p-3.5 sm:p-4 rounded-2xl border border-[#6B9080]/20">
+              <div class="h-64 sm:h-72">
+                <canvas id="monthlyImprovementChart"></canvas>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-3.5">
+              <div class="p-4 sm:p-5 rounded-2xl bg-[#FFF0F5] border-2 border-[#E11D48]/35 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-[#881337]">🔍 跨月狀況改善判讀卡片</span>
+                  <span id="improvementStatusPill" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">趨勢分析</span>
+                </div>
+                <div id="monthlyDiffSummaryTitle" class="text-base sm:text-lg font-extrabold text-[#2F3E46]">
+                  正在計算跨月分數變化……
+                </div>
+                <p id="monthlyDiffDetailText" class="text-xs sm:text-sm text-[#2F3E46] leading-relaxed"></p>
+              </div>
+
+              <div class="p-4 sm:p-5 rounded-2xl bg-[#EAF4F4]/80 border border-[#6B9080]/30 space-y-2">
+                <div class="text-xs font-extrabold text-[#2F3E46]">🎯 對照第4頁「本月改善目標門檻」評估</div>
+                <p id="monthlyGoalEvalText" class="text-xs sm:text-sm text-[#2F3E46] leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 資料備份與還原區塊（手機 App 防遺失保護） -->
+        <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-[#2F3E46]">💾 手機本機資料備份與還原</h3>
+              <p class="text-xs text-[#52796F]">更換手機或清除瀏覽器快取前，可一鍵匯出 JSON 備份檔保存（含第6頁脆皮捏捏紀錄）</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <button type="button" id="exportBackupBtn" class="pop-btn flex-1 sm:flex-initial text-xs px-3.5 py-2 rounded-xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] font-extrabold cursor-pointer">
+                📤 匯出備份檔
+              </button>
+              <label for="importBackupInput" class="pop-btn flex-1 sm:flex-initial text-xs px-3.5 py-2 rounded-xl bg-white hover:bg-[#FFF0F5] border-2 border-[#6B9080]/40 text-[#2F3E46] font-extrabold cursor-pointer inline-flex items-center justify-center">
+                📥 匯入還原
+              </label>
+              <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 下半部：完整歷史評估紀錄清單 -->
+        <div class="glass-card rounded-3xl p-4 sm:p-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#FF8FAB]/25 pb-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-[#2F3E46]">📖 完整歷史評估紀錄清單</h2>
+              <p class="text-xs text-[#52796F]">支持依月份篩選與查看當時月目標對照</p>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+              <select id="historyMonthFilter" aria-label="篩選歷史紀錄月份" class="px-3 py-1.5 rounded-xl border-2 border-[#6B9080]/30 bg-white text-[#2F3E46] font-bold">
+                <option value="ALL">全部月份</option>
+              </select>
+              <button type="button" id="clearAllRecordsBtn" class="pop-btn text-xs px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-[#881337] border-2 border-[#E11D48]/50 font-extrabold cursor-pointer shrink-0">
+                🗑️ 清空紀錄
+              </button>
+            </div>
+          </div>
+
+          <div id="historyRecordsList" class="space-y-3.5"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           第六頁：食物系脆皮捏捏樂 ASMR 舒壓館（#page-6）
+           ========================================================= -->
+      <section id="page-6" class="workspace-page hidden space-y-5">
+
+        <!-- 頂部標題列、ASMR 音效開關與統計計數 -->
+        <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#FF8FAB]/25 pb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-[#FFCCD5] border-2 border-[#E11D48] text-[#881337] flex items-center justify-center text-2xl shadow-xs shrink-0">
+                🍓
+              </div>
+              <div>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]">第六頁・食物系脆皮捏捏 ASMR 舒壓</span>
+                <h2 class="text-lg sm:text-xl font-extrabold text-[#2F3E46] mt-1">
+                  食物系脆皮捏捏樂 ASMR ✨
+                </h2>
+              </div>
+            </div>
+
+            <!-- 音效開關按鈕 -->
+            <button type="button" id="foodSoundToggleBtn" aria-pressed="true"
+              class="pop-btn btn-selected-red px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold cursor-pointer flex items-center gap-1.5">
+              <span id="foodSoundToggleIcon">🔊</span>
+              <span id="foodSoundToggleText">ASMR 音效開啟</span>
+            </button>
+          </div>
+
+          <!-- 統計計數列 -->
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="p-3 rounded-2xl bg-[#FFF0F5] border border-[#E11D48]/25">
+              <div class="text-[11px] font-bold text-[#881337]">🍽️ 累計捏捏次數</div>
+              <div id="squishCountVal" class="text-xl sm:text-2xl font-extrabold text-[#2F3E46] mt-0.5">0</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-[#FFFBEB] border border-amber-400/40">
+              <div class="text-[11px] font-bold text-amber-900">💥 脆皮喀滋連擊</div>
+              <div id="crunchComboVal" class="text-xl sm:text-2xl font-extrabold text-[#881337] mt-0.5">0</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-[#EAF4F4] border border-[#6B9080]/30">
+              <div class="text-[11px] font-bold text-[#3E8267]">🫧 捏碎煩惱數</div>
+              <div id="worryCrushedVal" class="text-xl sm:text-2xl font-extrabold text-[#2F3E46] mt-0.5">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 四款純食物脆皮造型、手感模式與音量控制 -->
+        <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-4">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="text-xs sm:text-sm font-extrabold text-[#2F3E46]">1. 選擇脆皮食物造型（純食物系）</span>
+              <span id="activeFoodLabel" class="text-xs font-extrabold text-[#881337]">🍓 脆皮糖葫蘆</span>
+            </div>
+
+            <div id="foodGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button type="button" data-food="tanghulu" aria-pressed="true"
+                class="food-btn btn-selected-red pop-btn p-3 rounded-2xl border-2 border-[#6B9080]/25 bg-white text-left cursor-pointer">
+                <div class="text-xl">🍓</div>
+                <div class="text-xs font-extrabold mt-1">脆皮糖葫蘆</div>
+                <div class="text-[11px] opacity-80">晶透糖殼×酸甜果肉</div>
+              </button>
+
+              <button type="button" data-food="cheesedog" aria-pressed="false"
+                class="food-btn pop-btn p-3 rounded-2xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-left cursor-pointer">
+                <div class="text-xl">🧀</div>
+                <div class="text-xs font-extrabold mt-1">脆皮起司熱狗棒</div>
+                <div class="text-[11px] opacity-80">金黃酥脆×牽絲起司</div>
+              </button>
+
+              <button type="button" data-food="canele" aria-pressed="false"
+                class="food-btn pop-btn p-3 rounded-2xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-left cursor-pointer">
+                <div class="text-xl">🥐</div>
+                <div class="text-xs font-extrabold mt-1">焦糖可麗露</div>
+                <div class="text-[11px] opacity-80">焦香脆殼×蜂巢內心</div>
+              </button>
+
+              <button type="button" data-food="friedchicken" aria-pressed="false"
+                class="food-btn pop-btn p-3 rounded-2xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] text-left cursor-pointer">
+                <div class="text-xl">🍗</div>
+                <div class="text-xs font-extrabold mt-1">酥脆炸雞腿排</div>
+                <div class="text-[11px] opacity-80">卡啦脆炸衣×多汁肉感</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 手感模式切換與脆皮音效音量滑桿 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div class="space-y-1.5">
+              <span class="block text-xs font-extrabold text-[#2F3E46]">2. 切換口感與回彈模式</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="modeCrispShellBtn" aria-pressed="true"
+                  class="mode-btn btn-selected-red pop-btn text-xs px-3 py-2.5 rounded-xl border-2 border-[#6B9080]/25 bg-white font-bold cursor-pointer">
+                  🍬 硬脆外殼模式
+                </button>
+                <button type="button" id="modeSoftFillingBtn" aria-pressed="false"
+                  class="mode-btn pop-btn text-xs px-3 py-2.5 rounded-xl border-2 border-[#6B9080]/25 bg-white hover:bg-[#FFF0F5] font-bold cursor-pointer">
+                  🧀 軟嫩內餡模式
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-[#FFF9FB] p-3 rounded-2xl border border-[#E11D48]/20 flex flex-col justify-center">
+              <div class="flex items-center justify-between text-xs font-extrabold">
+                <label for="foodVolumeSlider" class="text-[#2F3E46]">🎚️ 脆皮 ASMR 音量</label>
+                <span id="foodVolumeLabel" class="text-[#881337]">75%</span>
+              </div>
+              <input id="foodVolumeSlider" type="range" min="0" max="100" value="75" class="w-full cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 食物捏捏互動舞台 -->
+        <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-[#2F3E46]">👆 按住、搓揉或用力捏扁美食！</h3>
+              <p id="stageHintText" class="text-xs text-[#52796F]">
+                硬脆外殼模式：按壓累積脆裂紋路與喀滋音效，放開後噴發糖霜/炸衣碎屑並回彈
+              </p>
+            </div>
+            <button type="button" id="resetCrustBtn"
+              class="pop-btn text-xs px-3.5 py-2 rounded-xl bg-[#FFF0F5] hover:bg-[#FFE2E8] border-2 border-[#E11D48]/45 text-[#881337] font-extrabold cursor-pointer">
+              ✨ 還原完整脆皮
+            </button>
+          </div>
+
+          <!-- 擠壓與脆裂進度條 -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-extrabold">
+              <span class="text-[#881337]">外殼受壓與脆裂程度</span>
+              <span id="pressureStatusLabel" class="text-[#52796F]">0%（完整酥脆表層）</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-[#FFE8EF] overflow-hidden border border-[#E11D48]/20">
+              <div id="pressureBar" class="h-full bg-gradient-to-r from-[#FF8FAB] to-[#E11D48] transition-all duration-75" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Canvas 互動畫布 -->
+          <div id="foodStage"
+            class="relative w-full h-72 sm:h-80 rounded-3xl bg-gradient-to-b from-[#FFF5F8] to-[#FCEEF3] border-2 border-dashed border-[#FF8FAB]/55 overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing">
+            <canvas id="foodCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- 「把煩惱貼紙捏碎」功能區 -->
+        <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-3">
+          <div>
+            <h3 class="text-base font-extrabold text-[#2F3E46]">🏷️ 把煩惱貼紙貼在食物上捏碎！</h3>
+            <p class="text-xs text-[#52796F]">
+              點選下方預設壓力／課業／工作煩惱標籤或自行輸入煩惱，貼上後用力按壓並放開，讓煩惱隨著脆皮碎裂炸開！
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="worryInput" type="text" maxlength="14" placeholder="自訂煩惱貼紙（例：專案延期、報告死線）"
+              class="mobile-focus-input flex-1 px-3.5 py-2.5 rounded-xl border-2 border-[#E11D48]/25 bg-white focus:outline-none focus:border-[#E11D48] text-[#2F3E46]" />
+            <button type="button" id="attachWorryBtn"
+              class="pop-btn px-5 py-2.5 rounded-xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] text-sm font-extrabold cursor-pointer shrink-0">
+              📌 貼上煩惱貼紙
+            </button>
+          </div>
+
+          <!-- 預設壓力／課業／工作煩惱標籤 -->
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" data-worry="工作加班" class="preset-worry-btn pop-btn text-xs px-3 py-1.5 rounded-full bg-white hover:bg-[#FFF0F5] border border-[#E11D48]/35 text-[#881337] font-bold cursor-pointer">💼 工作加班</button>
+            <button type="button" data-worry="KPI 壓力" class="preset-worry-btn pop-btn text-xs px-3 py-1.5 rounded-full bg-white hover:bg-[#FFF0F5] border border-[#E11D48]/35 text-[#881337] font-bold cursor-pointer">📊 KPI 壓力</button>
+            <button type="button" data-worry="課業報告" class="preset-worry-btn pop-btn text-xs px-3 py-1.5 rounded-full bg-white hover:bg-[#FFF0F5] border border-[#E11D48]/35 text-[#881337] font-bold cursor-pointer">📚 課業報告</button>
+            <button type="button" data-worry="考試焦慮" class="preset-worry-btn pop-btn text-xs px-3 py-1.5 rounded-full bg-white hover:bg-[#FFF0F5] border border-[#E11D48]/35 text-[#881337] font-bold cursor-pointer">📝 考試焦慮</button>
+            <button type="button" data-worry="精神緊繃" class="preset-worry-btn pop-btn text-xs px-3 py-1.5 rounded-full bg-white hover:bg-[#FFF0F5] border border-[#E11D48]/35 text-[#881337] font-bold cursor-pointer">🌀 精神緊繃</button>
+            <button type="button" data-worry="睡前煩心" class="preset-worry-btn pop-btn text-xs px-3 py-1.5 rounded-full bg-white hover:bg-[#FFF0F5] border border-[#E11D48]/35 text-[#881337] font-bold cursor-pointer">🌙 睡前煩心</button>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- 手機版固定底部拇指導覽列（六頁緊湊分頁，md 以下顯示，無橫向捲動） -->
+    <nav aria-label="手機版六頁底部導覽列" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t-2 border-[#FF8FAB]/30 bottom-tab-bar px-1.5 pt-1.5 shadow-[0_-6px_20px_-6px_rgba(47,62,70,0.12)]">
+      <div class="grid grid-cols-6 gap-0.5 max-w-2xl mx-auto">
+        <button type="button" data-nav-page="1" aria-pressed="false" class="six-page-nav-btn flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border-2 border-transparent text-[#2F3E46] font-bold cursor-pointer">
+          <span class="text-sm leading-none">🏠</span>
+          <span class="text-[10px] mt-1 leading-tight truncate max-w-full">封面</span>
+        </button>
+        <button type="button" data-nav-page="2" aria-pressed="false" class="six-page-nav-btn flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border-2 border-transparent text-[#2F3E46] font-bold cursor-pointer">
+          <span class="text-sm leading-none">👤</span>
+          <span class="text-[10px] mt-1 leading-tight truncate max-w-full">資料</span>
+        </button>
+        <button type="button" data-nav-page="3" aria-pressed="true" class="six-page-nav-btn btn-selected-red flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border-2 border-transparent text-[#2F3E46] font-bold cursor-pointer">
+          <span class="text-sm leading-none">🩺</span>
+          <span class="text-[10px] mt-1 leading-tight truncate max-w-full">量表舒壓</span>
+        </button>
+        <button type="button" data-nav-page="4" aria-pressed="false" class="six-page-nav-btn flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border-2 border-transparent text-[#2F3E46] font-bold cursor-pointer">
+          <span class="text-sm leading-none">🎯</span>
+          <span class="text-[10px] mt-1 leading-tight truncate max-w-full">月目標</span>
+        </button>
+        <button type="button" data-nav-page="5" aria-pressed="false" class="six-page-nav-btn flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border-2 border-transparent text-[#2F3E46] font-bold cursor-pointer">
+          <span class="text-sm leading-none">📈</span>
+          <span class="text-[10px] mt-1 leading-tight truncate max-w-full">趨勢紀錄</span>
+        </button>
+        <button type="button" data-nav-page="6" aria-pressed="false" class="six-page-nav-btn flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl border-2 border-transparent text-[#2F3E46] font-bold cursor-pointer">
+          <span class="text-sm leading-none">🍓</span>
+          <span class="text-[10px] mt-1 leading-tight truncate max-w-full">脆皮捏捏</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- 自訂輕量防呆確認彈窗（取代原生 confirm，符合行動版規範） -->
+  <div id="customConfirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+    <div class="max-w-sm w-full glass-card rounded-3xl p-6 space-y-4">
+      <h3 id="confirmModalTitle" class="text-lg font-extrabold text-[#2F3E46]">🌷 溫馨確認</h3>
+      <p id="confirmModalMessage" class="text-sm text-[#4A5568] leading-relaxed"></p>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" id="confirmModalCancelBtn" class="pop-btn flex-1 py-2.5 px-4 rounded-xl bg-white border-2 border-gray-300 text-gray-700 text-sm font-bold cursor-pointer">
+          返回調整
+        </button>
+        <button type="button" id="confirmModalOkBtn" class="pop-btn flex-1 py-2.5 px-4 rounded-xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] text-sm font-extrabold cursor-pointer">
+          確認執行
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部浮動提示 Toast -->
+  <div id="cuteToast" role="status" aria-live="polite"
+    class="fixed bottom-24 md:bottom-8 left-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-[#881337] text-white text-xs sm:text-sm font-bold shadow-lg pointer-events-none max-w-[90vw] text-center"></div>
+
+  <script>
+    // =========================================================
+    // 1. 儲存層抽象介面與全域工具
+    // =========================================================
+    const StorageAdapter = {
+      getJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      },
+      setJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch {
+          return false;
+        }
+      }
+    };
+
+    const IDENTITY_STORAGE = 'ai_mood_6page_identity_v1';
+    const PROFILE_STORAGE = 'ai_mood_6page_profile_v1';
+    const RECORDS_STORAGE = 'ai_mood_6page_records_v1';
+    const MONTHLY_GOALS_STORAGE = 'ai_mood_6page_monthly_goals_v1';
+    const SQUISHY_STATS_STORAGE = 'ai_mood_6page_squishy_v1';
+
+    function getMonthStrOffset(offsetMonths = 0) {
+      const d = new Date();
+      d.setDate(1);
+      d.setMonth(d.getMonth() + offsetMonths);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    const CURRENT_MONTH = getMonthStrOffset(0);
+
+    function showCuteToast(msg) {
+      const el = document.getElementById('cuteToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden', 'cute-toast');
+      void el.offsetWidth;
+      el.classList.add('cute-toast');
+      setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2600);
+    }
+
+    function triggerHaptic(pattern) {
+      try {
+        if (navigator && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(pattern);
+        }
+      } catch {}
+    }
+
+    // 自訂非阻斷式確認彈窗（完全取代原生 confirm()）
+    function showCustomConfirm({ title = '🌷 溫馨確認', message = '', okText = '確認送出', cancelText = '返回檢查' }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('customConfirmModal');
+        const titleEl = document.getElementById('confirmModalTitle');
+        const msgEl = document.getElementById('confirmModalMessage');
+        const okBtn = document.getElementById('confirmModalOkBtn');
+        const cancelBtn = document.getElementById('confirmModalCancelBtn');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        okBtn.textContent = okText;
+        cancelBtn.textContent = cancelText;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          resolve(result);
+        };
+
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+      });
+    }
+
+    // 手機鍵盤彈出時自動平滑捲動輸入框至畫面中央，避免被虛擬鍵盤遮擋
+    document.querySelectorAll('.mobile-focus-input').forEach(el => {
+      el.addEventListener('focus', () => {
+        setTimeout(() => {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 280);
+      });
+    });
+
+    // =========================================================
+    // 2. 個人資料與第二頁 5 項必填驗證
+    // =========================================================
+    const defaultIdentity = { nickname: '', gender: '', avatar: '🍓' };
+    const defaultProfile = {
+      completedOnboarding: false,
+      meds: [],
+      medDetail: '',
+      medConfirmed: false,
+      sleepRange: '',
+      roleType: '' // 僅 '上班族' 或 '學生'
+    };
+
+    function getIdentity() {
+      return { ...defaultIdentity, ...StorageAdapter.getJSON(IDENTITY_STORAGE, {}) };
+    }
+
+    function saveIdentity(data) {
+      StorageAdapter.setJSON(IDENTITY_STORAGE, data);
+    }
+
+    function getProfile() {
+      return { ...defaultProfile, ...StorageAdapter.getJSON(PROFILE_STORAGE, {}) };
+    }
+
+    function saveProfile(data) {
+      StorageAdapter.setJSON(PROFILE_STORAGE, data);
+    }
+
+    let userIdentity = getIdentity();
+    let userProfile = getProfile();
+
+    function isOnboardingComplete() {
+      return Boolean(
+        userProfile.completedOnboarding &&
+        (userIdentity.nickname || '').trim() &&
+        userIdentity.gender &&
+        Array.isArray(userProfile.meds) && userProfile.meds.length > 0 &&
+        userProfile.medConfirmed &&
+        userProfile.sleepRange &&
+        ['上班族', '學生'].includes(userProfile.roleType)
+      );
+    }
+
+    const gateNicknameInput = document.getElementById('gateNicknameInput');
+    const gateMedNoteInput = document.getElementById('gateMedNoteInput');
+    const gateMedConfirmCheck = document.getElementById('gateMedConfirmCheck');
+    const enterPage3Btn = document.getElementById('enterPage3Btn');
+    const gateValidationAlert = document.getElementById('gateValidationAlert');
+
+    let gateDraft = {
+      nickname: '',
+      gender: '',
+      avatar: '🍓',
+      meds: new Set(),
+      medNote: '',
+      medConfirmed: false,
+      sleepRange: '',
+      roleType: ''
+    };
+
+    function syncGateFromSaved() {
+      gateDraft = {
+        nickname: userIdentity.nickname || '',
+        gender: userIdentity.gender || '',
+        avatar: userIdentity.avatar || '🍓',
+        meds: new Set(Array.isArray(userProfile.meds) ? userProfile.meds : []),
+        medNote: userProfile.medDetail || '',
+        medConfirmed: Boolean(userProfile.medConfirmed),
+        sleepRange: userProfile.sleepRange || '',
+        roleType: ['上班族', '學生'].includes(userProfile.roleType) ? userProfile.roleType : ''
+      };
+      gateNicknameInput.value = gateDraft.nickname;
+      gateMedNoteInput.value = gateDraft.medNote;
+      gateMedConfirmCheck.checked = gateDraft.medConfirmed;
+      renderGateUI();
+    }
+
+    function checkGateCompletion() {
+      const nickOk = Boolean((gateNicknameInput.value || '').trim());
+      const genderOk = Boolean(gateDraft.gender);
+      const medPicked = gateDraft.meds.size > 0;
+      const medOk = medPicked && gateMedConfirmCheck.checked;
+      const sleepOk = Boolean(gateDraft.sleepRange);
+      const roleOk = ['上班族', '學生'].includes(gateDraft.roleType);
+
+      const missing = [];
+      if (!nickOk) missing.push('(1) 暱稱');
+      if (!genderOk) missing.push('(2) 性別');
+      if (!medPicked) missing.push('(3) 用藥紀錄類別');
+      else if (!gateMedConfirmCheck.checked) missing.push('(3) 勾選確認用藥');
+      if (!sleepOk) missing.push('(4) 睡眠時數');
+      if (!roleOk) missing.push('(5) 身分別');
+
+      const doneCount = [nickOk, genderOk, medOk, sleepOk, roleOk].filter(Boolean).length;
+      return { nickOk, genderOk, medOk, sleepOk, roleOk, doneCount, allDone: missing.length === 0, missing };
+    }
+
+    function renderGateUI() {
+      document.querySelectorAll('.gate-avatar-btn').forEach(btn => {
+        const active = btn.dataset.avatar === gateDraft.avatar;
+        btn.classList.toggle('btn-selected-red', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll('.gate-gender-btn').forEach(btn => {
+        const active = btn.dataset.gender === gateDraft.gender;
+        btn.classList.toggle('btn-selected-red', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll('.gate-med-btn').forEach(btn => {
+        const active = gateDraft.meds.has(btn.dataset.med);
+        btn.classList.toggle('btn-selected-red', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll('.gate-sleep-btn').forEach(btn => {
+        const active = btn.dataset.sleep === gateDraft.sleepRange;
+        btn.classList.toggle('btn-selected-red', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+
+      const isWorker = gateDraft.roleType === '上班族';
+      const isStudent = gateDraft.roleType === '學生';
+      const workerBtn = document.getElementById('gateRoleWorkerBtn');
+      const studentBtn = document.getElementById('gateRoleStudentBtn');
+      workerBtn.classList.toggle('btn-selected-red', isWorker);
+      workerBtn.setAttribute('aria-pressed', String(isWorker));
+      studentBtn.classList.toggle('btn-selected-red', isStudent);
+      studentBtn.setAttribute('aria-pressed', String(isStudent));
+
+      const wBadge = document.getElementById('workerRoleBadge');
+      wBadge.textContent = isWorker ? '✓ 已選上班族' : '點此選擇';
+      wBadge.className = isWorker
+        ? 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white text-[#881337] border border-[#E11D48]'
+        : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600';
+
+      const sBadge = document.getElementById('studentRoleBadge');
+      sBadge.textContent = isStudent ? '✓ 已選學生' : '點此選擇';
+      sBadge.className = isStudent
+        ? 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white text-[#881337] border border-[#E11D48]'
+        : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600';
+
+      const status = checkGateCompletion();
+      document.getElementById('gateProgressLabel').textContent = `必填進度：${status.doneCount} / 5 項`;
+      document.getElementById('gateProgressBar').style.width = `${Math.round((status.doneCount / 5) * 100)}%`;
+
+      const hint = document.getElementById('gateReadyHint');
+      if (status.allDone) {
+        hint.textContent = '✓ 5 項必填皆已完成！';
+        hint.className = 'text-[#3E8267] font-extrabold truncate';
+        gateValidationAlert.classList.add('hidden');
+      } else {
+        hint.textContent = `尚缺：${status.missing.join('、')}`;
+        hint.className = 'text-rose-600 font-bold truncate';
+      }
+
+      enterPage3Btn.disabled = !status.allDone;
+    }
+
+    gateNicknameInput.addEventListener('input', () => {
+      gateDraft.nickname = gateNicknameInput.value;
+      renderGateUI();
+    });
+
+    document.querySelectorAll('.gate-avatar-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        gateDraft.avatar = btn.dataset.avatar;
+        renderGateUI();
+      });
+    });
+
+    document.querySelectorAll('.gate-gender-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        gateDraft.gender = btn.dataset.gender;
+        renderGateUI();
+      });
+    });
+
+    document.querySelectorAll('.gate-med-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.med;
+        if (m === '無固定用藥') {
+          gateDraft.meds = new Set(['無固定用藥']);
+        } else {
+          gateDraft.meds.delete('無固定用藥');
+          if (gateDraft.meds.has(m)) gateDraft.meds.delete(m);
+          else gateDraft.meds.add(m);
+        }
+        renderGateUI();
+      });
+    });
+
+    gateMedConfirmCheck.addEventListener('change', () => {
+      gateDraft.medConfirmed = gateMedConfirmCheck.checked;
+      renderGateUI();
+    });
+
+    document.querySelectorAll('.gate-sleep-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        gateDraft.sleepRange = btn.dataset.sleep;
+        renderGateUI();
+      });
+    });
+
+    document.getElementById('gateRoleWorkerBtn').addEventListener('click', () => {
+      gateDraft.roleType = '上班族';
+      renderGateUI();
+    });
+
+    document.getElementById('gateRoleStudentBtn').addEventListener('click', () => {
+      gateDraft.roleType = '學生';
+      renderGateUI();
+    });
+
+    document.getElementById('onboardingForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const status = checkGateCompletion();
+      if (!status.allDone) {
+        gateValidationAlert.innerHTML = `🌷 <b>尚有必填項目未完成：</b>請先完成 ${status.missing.join('、')} 後再進入第三頁。`;
+        gateValidationAlert.classList.remove('hidden');
+        return;
+      }
+
+      userIdentity = {
+        nickname: gateNicknameInput.value.trim(),
+        gender: gateDraft.gender,
+        avatar: gateDraft.avatar || '🍓'
+      };
+      saveIdentity(userIdentity);
+
+      userProfile = {
+        completedOnboarding: true,
+        meds: Array.from(gateDraft.meds),
+        medDetail: gateMedNoteInput.value.trim(),
+        medConfirmed: true,
+        sleepRange: gateDraft.sleepRange,
+        roleType: gateDraft.roleType
+      };
+      saveProfile(userProfile);
+
+      goToPage(3);
+      showCuteToast(`${userIdentity.avatar} 歡迎 ${userIdentity.nickname}（${userProfile.roleType}）進入第三頁！`);
+    });
+
+    // =========================================================
+    // 3. 六頁導覽切換控制（第1頁 ~ 第6頁脆皮捏捏）
+    // =========================================================
+    const page1El = document.getElementById('page-1');
+    const page2El = document.getElementById('page-2');
+    const workspaceShellEl = document.getElementById('workspaceShell');
+    let currentPageNum = 1;
+
+    function updateWorkspaceHeader() {
+      const nick = (userIdentity.nickname || '').trim() || '旅人';
+      const av = userIdentity.avatar || '🍓';
+      const roleIcon = userProfile.roleType === '學生' ? '🎓' : '💼';
+      const medSummary = (userProfile.meds || []).join('、') + (userProfile.medDetail ? `（${userProfile.medDetail}）` : '');
+
+      document.getElementById('headerAvatarEmoji').textContent = av;
+      document.getElementById('headerUserBadge').textContent = `${av} ${nick}・${userIdentity.gender}`;
+      document.getElementById('headerRoleBadge').textContent = `${roleIcon} ${userProfile.roleType}`;
+      document.getElementById('headerProfileSubtext').textContent = `睡眠：${userProfile.sleepRange} ｜ 用藥：${medSummary}`;
+
+      const now = new Date();
+      document.getElementById('todayDateLabel').textContent =
+        `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}（${['日', '一', '二', '三', '四', '五', '六'][now.getDay()]}）`;
+    }
+
+    function goToPage(pageNum) {
+      const num = Number(pageNum);
+
+      // 第3~6頁需先完成第二頁 5 項必填基本資料（未完成則引導至第2頁）
+      if (num >= 3 && !isOnboardingComplete()) {
+        syncGateFromSaved();
+        page1El.classList.add('hidden');
+        workspaceShellEl.classList.add('hidden');
+        page2El.classList.remove('hidden');
+        currentPageNum = 2;
+        showCuteToast('🌷 請先完成第二頁 5 項基本資料，即可使用完整功能！');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      // 離開第六頁時停止脆皮按壓狀態，避免殘留按壓
+      if (currentPageNum === 6 && num !== 6 && typeof foodState !== 'undefined') {
+        foodState.isPressed = false;
+        foodState.lastCrackStep = 0;
+      }
+
+      currentPageNum = num;
+
+      if (num === 1) {
+        page1El.classList.remove('hidden');
+        page2El.classList.add('hidden');
+        workspaceShellEl.classList.add('hidden');
+        const resumeBtn = document.getElementById('quickResumeBtn');
+        if (resumeBtn) {
+          resumeBtn.classList.toggle('hidden', !isOnboardingComplete());
+        }
+      } else if (num === 2) {
+        syncGateFromSaved();
+        page1El.classList.add('hidden');
+        workspaceShellEl.classList.add('hidden');
+        page2El.classList.remove('hidden');
+      } else {
+        page1El.classList.add('hidden');
+        page2El.classList.add('hidden');
+        workspaceShellEl.classList.remove('hidden');
+        updateWorkspaceHeader();
+
+        document.querySelectorAll('.workspace-page').forEach(sec => {
+          sec.classList.toggle('hidden', sec.id !== `page-${num}`);
+        });
+
+        document.querySelectorAll('.six-page-nav-btn').forEach(btn => {
+          const active = Number(btn.dataset.navPage) === num;
+          btn.classList.toggle('btn-selected-red', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        if (num === 3) {
+          refreshPage3GoalAndRolePreview();
+        } else if (num === 4) {
+          renderMonthlyGoalPage();
+        } else if (num === 5) {
+          renderPage5ChartAndHistory();
+        } else if (num === 6) {
+          if (typeof resizeFoodCanvas === 'function') {
+            requestAnimationFrame(() => resizeFoodCanvas());
+          }
+        }
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('goToPage2Btn').addEventListener('click', () => goToPage(2));
+    document.getElementById('quickResumeBtn').addEventListener('click', () => goToPage(3));
+    document.getElementById('backToPage1Btn').addEventListener('click', () => goToPage(1));
+    document.getElementById('jumpToPage4Btn').addEventListener('click', () => goToPage(4));
+    document.getElementById('jumpToPage5Btn').addEventListener('click', () => goToPage(5));
+    document.getElementById('jumpToPage6Btn').addEventListener('click', () => goToPage(6));
+
+    document.querySelectorAll('.six-page-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => goToPage(Number(btn.dataset.navPage)));
+    });
+
+    // =========================================================
+    // 4. 第四頁：每月自行設定改善目標邏輯（#page-4）
+    // =========================================================
+    const monthlyFocusChoices = [
+      '降低心情溫度計分數',
+      '改善睡眠品質與入睡時間',
+      '減少工作/課業焦慮感',
+      '建立每日10分鐘放鬆習慣',
+      '規律作息與減少疲憊感',
+      '提升專注力與情緒穩定'
+    ];
+
+    function getAllMonthlyGoals() {
+      return StorageAdapter.getJSON(MONTHLY_GOALS_STORAGE, {});
+    }
+
+    function saveAllMonthlyGoals(map) {
+      StorageAdapter.setJSON(MONTHLY_GOALS_STORAGE, map);
+    }
+
+    function getMonthlyGoalFor(monthKey) {
+      const all = getAllMonthlyGoals();
+      if (all[monthKey]) return all[monthKey];
+      return {
+        month: monthKey,
+        focuses: ['降低心情溫度計分數', '建立每日10分鐘放鬆習慣'],
+        actionText: '',
+        targetBsrsMax: 5,
+        targetPhq9Max: 4,
+        targetCount: 4,
+        tasks: [
+          { id: 't-default-1', text: '睡前 30 分鐘放下手機，播放頌缽音或做 4-7-8 呼吸', done: false },
+          { id: 't-default-2', text: '感到緊繃時先寫下困擾原因並給自己 10 分鐘緩衝', done: false }
+        ]
+      };
+    }
+
+    const goalMonthPicker = document.getElementById('goalMonthPicker');
+    goalMonthPicker.value = CURRENT_MONTH;
+    let activeGoalMonth = CURRENT_MONTH;
+    let draftMonthlyGoal = getMonthlyGoalFor(activeGoalMonth);
+
+    function renderMonthlyFocusButtons() {
+      const wrap = document.getElementById('monthlyFocusOptionsWrap');
+      wrap.innerHTML = '';
+      monthlyFocusChoices.forEach(focus => {
+        const active = (draftMonthlyGoal.focuses || []).includes(focus);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = `pop-btn text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border-2 cursor-pointer font-bold text-left ${
+          active
+            ? 'btn-selected-red'
+            : 'bg-white text-[#2F3E46] border-[#6B9080]/30 hover:bg-[#FFF0F5]'
+        }`;
+        btn.textContent = focus;
+        btn.addEventListener('click', () => {
+          const set = new Set(draftMonthlyGoal.focuses || []);
+          if (set.has(focus)) set.delete(focus);
+          else set.add(focus);
+          draftMonthlyGoal.focuses = Array.from(set);
+          renderMonthlyFocusButtons();
+          updateGoalPreviewCard();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderMonthlyChecklist() {
+      const wrap = document.getElementById('monthlyChecklistWrap');
+      wrap.innerHTML = '';
+      const tasks = draftMonthlyGoal.tasks || [];
+
+      if (!tasks.length) {
+        wrap.innerHTML = '<p class="text-xs text-gray-500 py-1">目前尚無檢核小任務，可在上方輸入新增！</p>';
+      } else {
+        tasks.forEach(task => {
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-2 p-2.5 rounded-xl border-2 transition ${
+            task.done ? 'bg-[#FFCCD5]/40 border-[#E11D48]/50' : 'bg-white border-[#6B9080]/20'
+          }`;
+
+          const label = document.createElement('label');
+          label.className = 'flex items-center gap-2.5 flex-1 cursor-pointer text-xs sm:text-sm min-h-[36px]';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = Boolean(task.done);
+          cb.className = 'rounded accent-[#E11D48] w-5 h-5 shrink-0';
+          cb.addEventListener('change', () => {
+            task.done = cb.checked;
+            persistDraftGoalSilently();
+            renderMonthlyChecklist();
+            updateGoalPreviewCard();
+          });
+
+          const span = document.createElement('span');
+          span.className = task.done ? 'line-through text-[#881337] font-bold' : 'text-[#2F3E46] font-semibold';
+          span.textContent = task.text;
+
+          label.appendChild(cb);
+          label.appendChild(span);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'pop-btn text-xs px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-[#881337] border border-[#E11D48]/40 font-bold cursor-pointer shrink-0';
+          delBtn.textContent = '刪除';
+          delBtn.addEventListener('click', () => {
+            draftMonthlyGoal.tasks = (draftMonthlyGoal.tasks || []).filter(t => t.id !== task.id);
+            persistDraftGoalSilently();
+            renderMonthlyChecklist();
+            updateGoalPreviewCard();
+          });
+
+          row.appendChild(label);
+          row.appendChild(delBtn);
+          wrap.appendChild(row);
+        });
+      }
+
+      const doneNum = tasks.filter(t => t.done).length;
+      const pct = tasks.length ? Math.round((doneNum / tasks.length) * 100) : 0;
+      document.getElementById('checklistRateBadge').textContent = `達成率：${pct}%（${doneNum}/${tasks.length}）`;
+    }
+
+    function persistDraftGoalSilently() {
+      const all = getAllMonthlyGoals();
+      all[activeGoalMonth] = {
+        ...draftMonthlyGoal,
+        month: activeGoalMonth,
+        actionText: document.getElementById('monthlyActionGoalInput').value.trim(),
+        targetBsrsMax: Number(document.getElementById('targetBsrsSlider').value),
+        targetPhq9Max: Number(document.getElementById('targetPhq9Slider').value),
+        targetCount: Number(document.getElementById('targetCountSlider').value)
+      };
+      saveAllMonthlyGoals(all);
+    }
+
+    function updateGoalPreviewCard() {
+      const actionText = document.getElementById('monthlyActionGoalInput').value.trim();
+      const targetBsrs = Number(document.getElementById('targetBsrsSlider').value);
+      const targetPhq9 = Number(document.getElementById('targetPhq9Slider').value);
+      const targetCount = Number(document.getElementById('targetCountSlider').value);
+
+      document.getElementById('targetBsrsBadge').textContent = `≤ ${targetBsrs} 分`;
+      document.getElementById('targetPhq9Badge').textContent = `≤ ${targetPhq9} 分`;
+      document.getElementById('targetCountBadge').textContent = `${targetCount} 次`;
+
+      document.getElementById('goalCardMonthLabel').textContent = `目標月份：${activeGoalMonth}`;
+
+      const focusWrap = document.getElementById('goalCardFocusBadges');
+      focusWrap.innerHTML = '';
+      const focuses = draftMonthlyGoal.focuses || [];
+      if (!focuses.length) {
+        focusWrap.innerHTML = '<span class="text-xs text-gray-500">尚未選取改善方向</span>';
+      } else {
+        focuses.forEach(f => {
+          const b = document.createElement('span');
+          b.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]';
+          b.textContent = f;
+          focusWrap.appendChild(b);
+        });
+      }
+
+      document.getElementById('goalCardActionText').textContent =
+        actionText || '尚未輸入具體行動目標，可在左側第 2 項填寫。';
+
+      const tasks = draftMonthlyGoal.tasks || [];
+      const doneNum = tasks.filter(t => t.done).length;
+      const pct = tasks.length ? Math.round((doneNum / tasks.length) * 100) : 0;
+      document.getElementById('goalCardTaskPctText').textContent = `${pct}%（${doneNum}/${tasks.length} 項）`;
+      document.getElementById('goalCardTaskBar').style.width = `${pct}%`;
+
+      const records = getRecords().filter(r => r.month === activeGoalMonth);
+      const compareWrap = document.getElementById('goalVsScoreCompareWrap');
+      if (!records.length) {
+        compareWrap.innerHTML = `
+          <p>🎯 目標門檻：BSRS-5 <b>≤ ${targetBsrs} 分</b>、PHQ-9 <b>≤ ${targetPhq9} 分</b>、紀錄 <b>${targetCount} 次</b>。</p>
+          <p class="text-[#52796F]">📌 ${activeGoalMonth} 尚無官方量表測驗紀錄，前往第 3 頁完成測驗即可自動比對！</p>
+        `;
+      } else {
+        const latest = records[records.length - 1];
+        const bsrsOk = latest.bsrsTotal <= targetBsrs;
+        const phq9Ok = latest.phq9Total <= targetPhq9;
+        const countOk = records.length >= targetCount;
+
+        compareWrap.innerHTML = `
+          <div>• 心情溫度計：最新 <b>${latest.bsrsTotal} 分</b> vs 目標 ≤ ${targetBsrs} 分 → <b class="${bsrsOk ? 'text-[#3E8267]' : 'text-[#881337]'}">${bsrsOk ? '✅ 已達標' : `尚差 ${latest.bsrsTotal - targetBsrs} 分`}</b></div>
+          <div>• 憂鬱量表 PHQ-9：最新 <b>${latest.phq9Total} 分</b> vs 目標 ≤ ${targetPhq9} 分 → <b class="${phq9Ok ? 'text-[#3E8267]' : 'text-[#881337]'}">${phq9Ok ? '✅ 已達標' : `尚差 ${latest.phq9Total - targetPhq9} 分`}</b></div>
+          <div>• 本月測驗次數：已測 <b>${records.length} 次</b> vs 目標 ${targetCount} 次 → <b class="${countOk ? 'text-[#3E8267]' : 'text-[#881337]'}">${countOk ? '✅ 已達標' : `還差 ${targetCount - records.length} 次`}</b></div>
+        `;
+      }
+    }
+
+    function renderMonthlyGoalPage() {
+      activeGoalMonth = goalMonthPicker.value || CURRENT_MONTH;
+      draftMonthlyGoal = getMonthlyGoalFor(activeGoalMonth);
+
+      document.getElementById('monthlyActionGoalInput').value = draftMonthlyGoal.actionText || '';
+      document.getElementById('targetBsrsSlider').value = draftMonthlyGoal.targetBsrsMax ?? 5;
+      document.getElementById('targetPhq9Slider').value = draftMonthlyGoal.targetPhq9Max ?? 4;
+      document.getElementById('targetCountSlider').value = draftMonthlyGoal.targetCount ?? 4;
+
+      renderMonthlyFocusButtons();
+      renderMonthlyChecklist();
+      updateGoalPreviewCard();
+    }
+
+    goalMonthPicker.addEventListener('change', renderMonthlyGoalPage);
+    document.getElementById('monthlyActionGoalInput').addEventListener('input', updateGoalPreviewCard);
+    document.getElementById('targetBsrsSlider').addEventListener('input', updateGoalPreviewCard);
+    document.getElementById('targetPhq9Slider').addEventListener('input', updateGoalPreviewCard);
+    document.getElementById('targetCountSlider').addEventListener('input', updateGoalPreviewCard);
+
+    document.getElementById('addMonthlyTaskBtn').addEventListener('click', () => {
+      const input = document.getElementById('newTaskInput');
+      const text = input.value.trim();
+      if (!text) {
+        showCuteToast('請先輸入小任務內容再按新增喔！');
+        return;
+      }
+      draftMonthlyGoal.tasks = draftMonthlyGoal.tasks || [];
+      draftMonthlyGoal.tasks.push({ id: `task-${Date.now()}`, text, done: false });
+      input.value = '';
+      persistDraftGoalSilently();
+      renderMonthlyChecklist();
+      updateGoalPreviewCard();
+      showCuteToast('➕ 已新增本月檢核小任務');
+    });
+
+    document.getElementById('saveMonthlyGoalBtn').addEventListener('click', () => {
+      persistDraftGoalSilently();
+      updateGoalPreviewCard();
+      showCuteToast(`🎯 已儲存 ${activeGoalMonth} 的每月改善目標！`);
+    });
+
+    // =========================================================
+    // 5. 第三頁：官方雙量表提問、分析與分眾舒壓推薦（#page-3）
+    // =========================================================
+    const bsrsCoreItems = [
+      { text: '1. 睡眠困難，譬如難以入睡、易醒或早醒', dim: '睡眠障礙' },
+      { text: '2. 感覺緊張不安', dim: '焦慮緊繃' },
+      { text: '3. 覺得容易苦惱或動怒', dim: '易怒煩躁' },
+      { text: '4. 感覺憂鬱、心情低落', dim: '低落無力' },
+      { text: '5. 覺得比不上別人', dim: '自我價值感低落' }
+    ];
+
+    const bsrsOptions = [
+      { score: 0, label: '0 完全沒有' },
+      { score: 1, label: '1 輕微' },
+      { score: 2, label: '2 中等程度' },
+      { score: 3, label: '3 厲害' },
+      { score: 4, label: '4 非常厲害' }
+    ];
+
+    const phq9Items = [
+      { text: '1. 做事時提不起勁或沒有樂趣', dim: '低落無力' },
+      { text: '2. 感到心情低落、沮喪或絕望', dim: '低落無力' },
+      { text: '3. 入睡困難、睡不安穩或睡太多', dim: '睡眠障礙' },
+      { text: '4. 感覺疲倦或沒有活力', dim: '身心疲憊耗竭' },
+      { text: '5. 食慾不振或吃太多', dim: '生理節律波動' },
+      { text: '6. 覺得自己很糟，或覺得自己很失敗，或讓自己或家人失望', dim: '自我價值感低落' },
+      { text: '7. 對事物專心有困難（例如看書、看報或看電視時）', dim: '專注力下降' },
+      { text: '8. 說話或動作速度慢到別人看得出來；或剛好相反，煩躁或坐立不安、動來動去的情況更勝於平常', dim: '焦慮緊繃' },
+      { text: '9. 有不如死掉或用某種方式傷害自己的念頭', dim: '生命關懷指標' }
+    ];
+
+    const phq9Options = [
+      { score: 0, label: '0 完全沒有' },
+      { score: 1, label: '1 幾天' },
+      { score: 2, label: '2 一半以上天數' },
+      { score: 3, label: '3 幾乎每天' }
+    ];
+
+    let bsrsCoreScores = [0, 0, 0, 0, 0];
+    let bsrsQ6Score = 0;
+    let phq9Scores = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let phq9FunctionLevel = '完全沒有困難';
+    let touchedQuestionKeys = new Set();
+
+    function updateLiveScoreBadges() {
+      const bsrsSum = bsrsCoreScores.reduce((a, b) => a + b, 0);
+      const phq9Sum = phq9Scores.reduce((a, b) => a + b, 0);
+      document.getElementById('bsrsLiveScorePill').textContent = `前 5 題即時總分：${bsrsSum} / 20 分`;
+      document.getElementById('phq9LiveScorePill').textContent = `PHQ-9 即時總分：${phq9Sum} / 27 分`;
+      document.getElementById('touchedProgressBadge').textContent = `已檢視：${touchedQuestionKeys.size} / 15 題`;
+    }
+
+    function renderBsrsQuestions() {
+      const wrap = document.getElementById('bsrsCoreQuestionsWrap');
+      wrap.innerHTML = '';
+
+      bsrsCoreItems.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl bg-white border border-[#E11D48]/15 space-y-2.5';
+
+        const qTitle = document.createElement('div');
+        qTitle.className = 'text-xs sm:text-sm font-extrabold text-[#2F3E46]';
+        qTitle.textContent = item.text;
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-5 gap-2';
+
+        bsrsOptions.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const selected = bsrsCoreScores[idx] === opt.score;
+          btn.setAttribute('aria-pressed', String(selected));
+          btn.className = `pop-btn text-xs sm:text-sm py-2.5 px-3 rounded-xl border-2 cursor-pointer font-bold text-left sm:text-center ${
+            selected
+              ? 'btn-selected-red'
+              : 'bg-[#FDFBF7] text-[#2F3E46] border-[#6B9080]/25 hover:bg-[#FFF0F5]'
+          }`;
+          btn.textContent = opt.label;
+          btn.addEventListener('click', () => {
+            bsrsCoreScores[idx] = opt.score;
+            touchedQuestionKeys.add(`bsrs-${idx}`);
+            renderBsrsQuestions();
+            updateLiveScoreBadges();
+          });
+          grid.appendChild(btn);
+        });
+
+        card.appendChild(qTitle);
+        card.appendChild(grid);
+        wrap.appendChild(card);
+      });
+
+      const q6Wrap = document.getElementById('bsrsQ6ButtonsWrap');
+      q6Wrap.innerHTML = '';
+      bsrsOptions.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const selected = bsrsQ6Score === opt.score;
+        btn.setAttribute('aria-pressed', String(selected));
+        btn.className = `pop-btn text-xs sm:text-sm py-2.5 px-3 rounded-xl border-2 cursor-pointer font-bold text-left sm:text-center ${
+          selected
+            ? 'btn-selected-red'
+            : 'bg-white text-[#2F3E46] border-[#E11D48]/30 hover:bg-[#FFF0F5]'
+        }`;
+        btn.textContent = opt.label;
+        btn.addEventListener('click', () => {
+          bsrsQ6Score = opt.score;
+          touchedQuestionKeys.add('bsrs-q6');
+          renderBsrsQuestions();
+          updateLiveScoreBadges();
+        });
+        q6Wrap.appendChild(btn);
+      });
+    }
+
+    function renderPhq9Questions() {
+      const wrap = document.getElementById('phq9QuestionsWrap');
+      wrap.innerHTML = '';
+
+      phq9Items.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-2xl bg-white border space-y-2.5 ${
+          idx === 8 ? 'border-[#E11D48]/45 bg-rose-50/40' : 'border-[#6B9080]/15'
+        }`;
+
+        const qTitle = document.createElement('div');
+        qTitle.className = `text-xs sm:text-sm font-extrabold leading-relaxed ${idx === 8 ? 'text-[#881337]' : 'text-[#2F3E46]'}`;
+        qTitle.textContent = item.text;
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-4 gap-2';
+
+        phq9Options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const selected = phq9Scores[idx] === opt.score;
+          btn.setAttribute('aria-pressed', String(selected));
+          btn.className = `pop-btn text-xs sm:text-sm py-2.5 px-3 rounded-xl border-2 cursor-pointer font-bold text-left sm:text-center ${
+            selected
+              ? 'btn-selected-red'
+              : 'bg-[#FDFBF7] text-[#2F3E46] border-[#6B9080]/25 hover:bg-[#FFF0F5]'
+          }`;
+          btn.textContent = opt.label;
+          btn.addEventListener('click', () => {
+            phq9Scores[idx] = opt.score;
+            touchedQuestionKeys.add(`phq9-${idx}`);
+            renderPhq9Questions();
+            updateLiveScoreBadges();
+          });
+          grid.appendChild(btn);
+        });
+
+        card.appendChild(qTitle);
+        card.appendChild(grid);
+        wrap.appendChild(card);
+      });
+    }
+
+    function renderPhq9FunctionButtons() {
+      document.querySelectorAll('.phq9-fn-btn').forEach(btn => {
+        const active = btn.dataset.fn === phq9FunctionLevel;
+        btn.classList.toggle('btn-selected-red', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    document.querySelectorAll('.phq9-fn-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        phq9FunctionLevel = btn.dataset.fn;
+        renderPhq9FunctionButtons();
+      });
+    });
+
+    document.getElementById('resetScalesBtn').addEventListener('click', () => {
+      bsrsCoreScores = [0, 0, 0, 0, 0];
+      bsrsQ6Score = 0;
+      phq9Scores = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+      phq9FunctionLevel = '完全沒有困難';
+      touchedQuestionKeys.clear();
+      document.getElementById('contextNoteInput').value = '';
+      renderBsrsQuestions();
+      renderPhq9Questions();
+      renderPhq9FunctionButtons();
+      updateLiveScoreBadges();
+      showCuteToast('🔄 已將雙量表重設為 0 分');
+    });
+
+    function classifyBsrs5(total) {
+      if (total >= 15) {
+        return {
+          level: '重度情緒困擾（≥ 15 分）',
+          shortLevel: '重度情緒困擾',
+          desc: '最近一週承受沉重情緒困擾，強烈建議尋求精神科／身心科醫師或專業心理諮商協助。',
+          severity: 3
+        };
+      }
+      if (total >= 10) {
+        return {
+          level: '中度情緒困擾（10–14 分）',
+          shortLevel: '中度情緒困擾',
+          desc: '最近一週情緒緊繃或低落已達中度困擾，建議主動減輕負荷並尋求專業諮詢或心理支持。',
+          severity: 2
+        };
+      }
+      if (total >= 6) {
+        return {
+          level: '輕度情緒困擾（6–9 分）',
+          shortLevel: '輕度情緒困擾',
+          desc: '最近一週出現輕微情緒波動或睡眠困擾，建議與信任親友聊聊並規律進行舒壓放鬆。',
+          severity: 1
+        };
+      }
+      return {
+        level: '身心適應良好（0–5 分）',
+        shortLevel: '身心適應良好',
+        desc: '最近一週整體情緒負荷在良好適應範圍內，建議繼續維持規律作息與自我照顧節奏。',
+        severity: 0
+      };
+    }
+
+    function classifyPhq9(total) {
+      if (total >= 20) {
+        return {
+          level: '重度憂鬱困擾（20–27 分）',
+          shortLevel: '重度憂鬱困擾',
+          desc: '過去兩週的身心耗竭與低落程度相當高，建議儘速聯繫身心科醫師或專業心理諮商機構。',
+          severity: 3
+        };
+      }
+      if (total >= 15) {
+        return {
+          level: '中重度憂鬱困擾（15–19 分）',
+          shortLevel: '中重度憂鬱困擾',
+          desc: '過去兩週的情緒困擾明顯影響生活節奏，建議主動尋求專業醫療與心理支持。',
+          severity: 3
+        };
+      }
+      if (total >= 10) {
+        return {
+          level: '中度憂鬱困擾（10–14 分）',
+          shortLevel: '中度憂鬱困擾',
+          desc: '過去兩週在精力、專注或心情上承受中度壓力，建議調整生活負荷並安排專業諮商評估。',
+          severity: 2
+        };
+      }
+      if (total >= 5) {
+        return {
+          level: '輕度憂鬱困擾（5–9 分）',
+          shortLevel: '輕度憂鬱困擾',
+          desc: '過去兩週有輕度疲憊或情緒低落傾向，建議透過規律睡眠、白噪音降噪與適度放空穩定身心。',
+          severity: 1
+        };
+      }
+      return {
+        level: '極輕微憂鬱困擾（0–4 分）',
+        shortLevel: '極輕微憂鬱困擾',
+        desc: '過去兩週整體情緒與日常動力大致平穩，持續保持覺察與良好生活習慣即可。',
+        severity: 0
+      };
+    }
+
+    function analyzeHighDimensions(bsrsArr, phqArr) {
+      const map = {
+        '睡眠障礙': (bsrsArr[0] / 4) + (phqArr[2] / 3),
+        '焦慮緊繃': (bsrsArr[1] / 4) + (phqArr[7] / 3),
+        '易怒煩躁': (bsrsArr[2] / 4) * 1.5,
+        '低落無力': (bsrsArr[3] / 4) + ((phqArr[0] + phqArr[1]) / 6),
+        '身心疲憊耗竭': (phqArr[3] / 3) * 1.4,
+        '自我價值感低落': (bsrsArr[4] / 4) + (phqArr[5] / 3),
+        '專注力下降': (phqArr[6] / 3) * 1.3
+      };
+      const top = Object.entries(map)
+        .filter(([, val]) => val >= 0.33)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([k]) => k);
+      return top.length ? top : ['整體情緒平穩'];
+    }
+
+    function getRoleRecommendations(roleType, topDims) {
+      const isStudent = roleType === '學生';
+      const sleepIssue = topDims.includes('睡眠障礙') || ['5小時以下', '5–6小時'].includes(userProfile.sleepRange);
+
+      if (isStudent) {
+        return [
+          {
+            title: '1. 校園讀書「20 分鐘微任務」＋森林微風',
+            desc: '針對【學生】的考試與報告死線壓力，把複習範圍拆成單一 20 分鐘小進度，戴上耳機開啟「森林微風」隔絕宿舍或圖書館雜音。',
+            action: 'sound-breeze',
+            btnText: '一鍵播放：森林微風'
+          },
+          {
+            title: '2. 書桌前 4-7-8 副交感呼吸降溫法',
+            desc: '當專注力下降、考前緊張或煩躁坐立不安時，離開講義閉眼跟著下方 4-7-8 呼吸引導器做 3 循環，快速平穩心跳與思緒。',
+            action: 'breath',
+            btnText: '一鍵啟動：4-7-8 呼吸'
+          },
+          {
+            title: sleepIssue ? '3. 宿舍睡前 30 分鐘頌缽斷線儀式' : '3. 第6頁食物系脆皮捏捏 ASMR 釋壓',
+            desc: sleepIssue
+              ? '針對你的睡眠與作息狀態，睡前放下手機與同儕討論群組，播放「頌缽冥想音」讓大腦從過度資訊刺激中平順沉澱。'
+              : '考試或報告煩躁時，前往第 6 頁捏捏脆皮糖葫蘆、起司熱狗棒或炸雞腿排，聽清脆喀滋聲並把煩惱貼紙捏碎！',
+            action: sleepIssue ? 'sound-bowl' : 'page-6',
+            btnText: sleepIssue ? '一鍵播放：頌缽冥想音' : '前往第6頁：脆皮捏捏'
+          }
+        ];
+      }
+
+      return [
+        {
+          title: '1. 辦公桌隱形降噪與溫柔雨聲屏障',
+          desc: '針對【上班族】的會議與訊息轟炸，戴上耳機開啟「溫柔雨聲」過濾辦公室交談聲，一次只專注處理優先級最高的一件任務。',
+          action: 'sound-rain',
+          btnText: '一鍵播放：溫柔雨聲'
+        },
+        {
+          title: '2. 午休與會議空檔 4-7-8 肩頸釋放呼吸',
+          desc: '在座位上雙肩向後大繞圈 10 次，啟動下方 4-7-8 呼吸引導器，緩解久坐盯螢幕造成的肩頸僵硬與胸口緊繃感。',
+          action: 'breath',
+          btnText: '一鍵啟動：4-7-8 呼吸'
+        },
+        {
+          title: sleepIssue ? '3. 下班關機儀式與睡前深海潮汐修復' : '3. 第6頁食物系脆皮捏捏 ASMR 卸壓',
+          desc: sleepIssue
+            ? '離開公司前將未完成待辦留在桌上便條紙，回家後播放「深海潮汐」讓神經系統從職場高壓模式平順著陸。'
+            : '加班或 KPI 緊繃後，前往第 6 頁壓扁脆皮美食、聽喀滋脆裂音效並把煩惱貼紙捏碎，快速轉換下班心情！',
+          action: sleepIssue ? 'sound-waves' : 'page-6',
+          btnText: sleepIssue ? '一鍵播放：深海潮汐' : '前往第6頁：脆皮捏捏'
+        }
+      ];
+    }
+
+    function renderRoleRecommendationCards(cards) {
+      const wrap = document.getElementById('roleThreeCardsWrap');
+      wrap.innerHTML = '';
+      cards.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-white border-2 border-[#E11D48]/20 flex flex-col justify-between gap-3';
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="text-xs sm:text-sm font-extrabold text-[#2F3E46]">${item.title}</div>
+            <p class="text-xs text-[#4A5568] leading-relaxed">${item.desc}</p>
+          </div>
+          <button type="button" class="pop-btn w-full sm:w-auto self-start text-xs px-3.5 py-2.5 rounded-xl bg-[#FFCCD5] hover:bg-[#FFB3C1] border-2 border-[#E11D48] text-[#881337] font-extrabold cursor-pointer">
+            ▶ ${item.btnText}
+          </button>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          if (item.action === 'sound-rain') playSound('rain');
+          else if (item.action === 'sound-waves') playSound('waves');
+          else if (item.action === 'sound-breeze') playSound('breeze');
+          else if (item.action === 'sound-bowl') playSound('bowl');
+          else if (item.action === 'breath') {
+            startBreathCycle();
+          } else if (item.action === 'page-6') {
+            goToPage(6);
+            return;
+          }
+          showCuteToast(`✨ 已啟動：${item.btnText.replace('一鍵播放：', '').replace('一鍵啟動：', '')}`);
+        });
+        wrap.appendChild(card);
+      });
+    }
+
+    function refreshPage3GoalAndRolePreview() {
+      const role = userProfile.roleType || '上班族';
+      const roleIcon = role === '學生' ? '🎓' : '💼';
+      document.getElementById('roleRecommendPill').textContent = `${roleIcon} ${role}專屬推薦`;
+      document.getElementById('roleRecommendHeading').textContent =
+        `🌿 依據情緒狀態與「${role}」身分別推薦的 3 項具體舒壓方式`;
+
+      const monthGoal = getMonthlyGoalFor(CURRENT_MONTH);
+      const tasks = monthGoal.tasks || [];
+      const doneTasks = tasks.filter(t => t.done).length;
+      document.getElementById('resMonthlyGoalCompareText').innerHTML =
+        `你於第 4 頁設定的本月（<b>${CURRENT_MONTH}</b>）改善目標門檻為：心情溫度計 <b>≤ ${monthGoal.targetBsrsMax} 分</b>、PHQ-9 憂鬱量表 <b>≤ ${monthGoal.targetPhq9Max} 分</b>（本月小任務已完成 ${doneTasks}/${tasks.length} 項）。送出上方量表後將立即比對是否達標！`;
+
+      renderRoleRecommendationCards(getRoleRecommendations(role, ['整體情緒平穩']));
+    }
+
+    // =========================================================
+    // 6. 歷史紀錄儲存與跨月代表數據彙整（含前 3 個月合理範例）
+    // =========================================================
+    function getRecords() {
+      return StorageAdapter.getJSON(RECORDS_STORAGE, []);
+    }
+
+    function saveRecords(list) {
+      StorageAdapter.setJSON(RECORDS_STORAGE, list);
+    }
+
+    function getSeedSampleMonths() {
+      return [
+        {
+          month: getMonthStrOffset(-3),
+          bsrsTotal: 12,
+          phq9Total: 14,
+          isSample: true,
+          label: '前 3 個月（範例基準）'
+        },
+        {
+          month: getMonthStrOffset(-2),
+          bsrsTotal: 9,
+          phq9Total: 10,
+          isSample: true,
+          label: '前 2 個月（範例追蹤）'
+        },
+        {
+          month: getMonthStrOffset(-1),
+          bsrsTotal: 7,
+          phq9Total: 7,
+          isSample: true,
+          label: '上個月（範例追蹤）'
+        }
+      ];
+    }
+
+    document.getElementById('submitDualScaleBtn').addEventListener('click', async () => {
+      const bsrsTotal = bsrsCoreScores.reduce((a, b) => a + b, 0);
+      const phq9Total = phq9Scores.reduce((a, b) => a + b, 0);
+
+      if (bsrsTotal === 0 && phq9Total === 0 && bsrsQ6Score === 0 && touchedQuestionKeys.size === 0) {
+        const proceed = await showCustomConfirm({
+          title: '🌿 確認送出 0 分結果？',
+          message: '目前所有題目皆為預設的「0 完全沒有」（心情平穩狀態）。你確定要直接送出本次評估並儲存紀錄嗎？',
+          okText: '確定送出',
+          cancelText: '再檢視題目'
+        });
+        if (!proceed) return;
+      }
+
+      const phq9Q9 = phq9Scores[8];
+      const bsrsEval = classifyBsrs5(bsrsTotal);
+      const phq9Eval = classifyPhq9(phq9Total);
+      const topDims = analyzeHighDimensions(bsrsCoreScores, phq9Scores);
+      const noteText = document.getElementById('contextNoteInput').value.trim();
+      const role = userProfile.roleType || '上班族';
+      const nick = userIdentity.nickname || '你';
+
+      document.getElementById('resBsrsBadge').textContent = `${bsrsTotal} / 20 分`;
+      document.getElementById('resBsrsTitle').textContent = bsrsEval.level;
+      document.getElementById('resBsrsDesc').textContent = bsrsEval.desc;
+
+      document.getElementById('resPhq9Badge').textContent = `${phq9Total} / 27 分`;
+      document.getElementById('resPhq9Title').textContent = phq9Eval.level;
+      document.getElementById('resPhq9Desc').textContent = `${phq9Eval.desc}（日常功能影響：${phq9FunctionLevel}）`;
+
+      const crisisEl = document.getElementById('crisisWarningBanner');
+      if (bsrsQ6Score >= 1 || phq9Q9 >= 1) {
+        const reasons = [];
+        if (bsrsQ6Score >= 1) reasons.push(`心情溫度計第 6 題「有自殺的想法」（${bsrsQ6Score} 分）`);
+        if (phq9Q9 >= 1) reasons.push(`PHQ-9 第 9 題「傷害自己或不如死掉的念頭」（${phq9Q9} 分）`);
+        document.getElementById('crisisWarningText').innerHTML =
+          `你在 ${reasons.join(' 與 ')} 上有勾選分數。請不要獨自承受這份感受，建議立即向信任的家人、親友或醫療專業人員求助；在台灣可隨時撥打 <b>衛福部 24 小時安心專線 1925（依舊愛我）</b> 或 <b>生命線 1995</b>，讓專業人員溫暖陪伴你。`;
+        crisisEl.classList.remove('hidden');
+      } else {
+        crisisEl.classList.add('hidden');
+      }
+
+      const dimsWrap = document.getElementById('resHighDimsWrap');
+      dimsWrap.innerHTML = '';
+      topDims.forEach(d => {
+        const tag = document.createElement('span');
+        tag.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]';
+        tag.textContent = `# ${d}`;
+        dimsWrap.appendChild(tag);
+      });
+
+      const maxSev = Math.max(bsrsEval.severity, phq9Eval.severity);
+      const sleepAlert = ['5小時以下', '5–6小時'].includes(userProfile.sleepRange)
+        ? `（留意近期平均睡眠僅「${userProfile.sleepRange}」，睡眠不足容易放大疲憊與緊繃感）`
+        : '';
+
+      const summaryText = `${nick}（${role}），本次心情溫度計（BSRS-5）為 ${bsrsTotal}/20 分（${bsrsEval.shortLevel}），憂鬱評估量表（PHQ-9）為 ${phq9Total}/27 分（${phq9Eval.shortLevel}），高分困擾集中於【${topDims.join('、')}】，日常功能影響為「${phq9FunctionLevel}」。結合睡眠「${userProfile.sleepRange}」${sleepAlert}${noteText ? `與補充的「${noteText}」` : ''}，${maxSev >= 2 ? '顯示近期身心累積了較高負荷，建議優先為自己保留休息緩衝並善用下方舒壓工具。' : '目前情緒狀態仍具穩定彈性，適合透過規律微舒壓持續保養。'}（本判讀供自我覺察參考，非醫療診斷）`;
+      document.getElementById('resComprehensiveText').textContent = summaryText;
+
+      const monthGoal = getMonthlyGoalFor(CURRENT_MONTH);
+      const bsrsPass = bsrsTotal <= monthGoal.targetBsrsMax;
+      const phq9Pass = phq9Total <= monthGoal.targetPhq9Max;
+      const goalCompareMsg = `對照第 4 頁設定的 <b>${CURRENT_MONTH}</b> 改善目標（BSRS-5 ≤ ${monthGoal.targetBsrsMax} 分、PHQ-9 ≤ ${monthGoal.targetPhq9Max} 分）：<br>` +
+        `• 心情溫度計：<b>${bsrsTotal} 分</b> → ${bsrsPass ? '<b class="text-[#3E8267]">✅ 已達成本月目標！</b>' : `<b class="text-[#881337]">距離目標尚差 ${bsrsTotal - monthGoal.targetBsrsMax} 分</b>`}<br>` +
+        `• 憂鬱量表 PHQ-9：<b>${phq9Total} 分</b> → ${phq9Pass ? '<b class="text-[#3E8267]">✅ 已達成本月目標！</b>' : `<b class="text-[#881337]">距離目標尚差 ${phq9Total - monthGoal.targetPhq9Max} 分</b>`}`;
+      document.getElementById('resMonthlyGoalCompareText').innerHTML = goalCompareMsg;
+
+      renderRoleRecommendationCards(getRoleRecommendations(role, topDims));
+
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      const records = getRecords();
+      records.push({
+        id: `rec-${Date.now()}`,
+        date: dateStr,
+        month: CURRENT_MONTH,
+        roleType: role,
+        bsrsTotal,
+        bsrsQ6: bsrsQ6Score,
+        bsrsLevel: bsrsEval.level,
+        phq9Total,
+        phq9Q9,
+        phq9Level: phq9Eval.level,
+        functionLevel: phq9FunctionLevel,
+        topDims,
+        noteText,
+        summaryText,
+        goalTargetBsrs: monthGoal.targetBsrsMax,
+        goalTargetPhq9: monthGoal.targetPhq9Max
+      });
+      saveRecords(records);
+
+      document.getElementById('analysisSubtitle').textContent = `最新評估時間：${dateStr}（已自動存入第 5 頁歷史紀錄與月度分析圖）`;
+      document.getElementById('page3AnalysisCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showCuteToast('📊 已完成官方雙量表分析並存入歷史紀錄！');
+    });
+
+    // =========================================================
+    // 7. 第三頁：Web Audio 療癒音景播放器 ＋ 時間戳精準 4-7-8 呼吸引導器
+    // =========================================================
+    let ambientAudioCtx = null;
+    let ambientMasterGain = null;
+    let activeAmbientNodes = [];
+    let currentAmbientSound = null;
+
+    function ensureAmbientAudioContext() {
+      try {
+        if (!ambientAudioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) {
+            showCuteToast('目前裝置不支援 Web Audio 音訊合成');
+            return false;
+          }
+          ambientAudioCtx = new AudioContextClass();
+          ambientMasterGain = ambientAudioCtx.createGain();
+          ambientMasterGain.gain.value = (Number(document.getElementById('volumeSlider').value) / 100) * 0.45;
+          ambientMasterGain.connect(ambientAudioCtx.destination);
+        }
+        if (ambientAudioCtx.state === 'suspended') {
+          ambientAudioCtx.resume();
+        }
+        return true;
+      } catch {
+        showCuteToast('音訊啟動受限，請再次點擊播放鍵');
+        return false;
+      }
+    }
+
+    function stopSound() {
+      activeAmbientNodes.forEach(node => {
+        try {
+          if (typeof node.stop === 'function') node.stop();
+          node.disconnect();
+        } catch {}
+      });
+      activeAmbientNodes = [];
+      currentAmbientSound = null;
+
+      document.querySelectorAll('.sound-btn').forEach(b => {
+        b.classList.remove('btn-selected-red');
+        b.setAttribute('aria-pressed', 'false');
+        b.querySelector('.sound-indicator')?.classList.add('hidden');
+      });
+
+      const badge = document.getElementById('audioStateBadge');
+      badge.textContent = '已停止';
+      badge.className = 'text-xs px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 font-bold shrink-0';
+    }
+
+    function createNoiseBuffer(type) {
+      const bufferSize = ambientAudioCtx.sampleRate * 3;
+      const buffer = ambientAudioCtx.createBuffer(1, bufferSize, ambientAudioCtx.sampleRate);
+      const output = buffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        if (type === 'rain') {
+          output[i] = (lastOut + 0.04 * white) / 1.04;
+          lastOut = output[i];
+          output[i] *= 2.5;
+        } else {
+          output[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = output[i];
+          output[i] *= 3.2;
+        }
+      }
+      return buffer;
+    }
+
+    function playSound(type) {
+      stopSound();
+      if (!ensureAmbientAudioContext()) return;
+      currentAmbientSound = type;
+
+      try {
+        if (type === 'rain' || type === 'breeze') {
+          const noise = ambientAudioCtx.createBufferSource();
+          noise.buffer = createNoiseBuffer(type);
+          noise.loop = true;
+
+          const filter = ambientAudioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = type === 'rain' ? 1100 : 420;
+          filter.Q.value = type === 'rain' ? 0.6 : 1.1;
+
+          noise.connect(filter);
+          filter.connect(ambientMasterGain);
+          noise.start();
+          activeAmbientNodes.push(noise, filter);
+        } else if (type === 'waves') {
+          const noise = ambientAudioCtx.createBufferSource();
+          noise.buffer = createNoiseBuffer('waves');
+          noise.loop = true;
+
+          const filter = ambientAudioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 500;
+
+          const lfo = ambientAudioCtx.createOscillator();
+          const lfoGain = ambientAudioCtx.createGain();
+          lfo.frequency.value = 0.12;
+          lfoGain.gain.value = 320;
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);
+
+          noise.connect(filter);
+          filter.connect(ambientMasterGain);
+          noise.start();
+          lfo.start();
+          activeAmbientNodes.push(noise, filter, lfo, lfoGain);
+        } else if (type === 'bowl') {
+          [220, 330, 440].forEach((f, idx) => {
+            const osc = ambientAudioCtx.createOscillator();
+            const gain = ambientAudioCtx.createGain();
+            osc.type = idx === 0 ? 'sine' : 'triangle';
+            osc.frequency.value = f;
+            gain.gain.value = idx === 0 ? 0.25 : 0.07;
+
+            const mod = ambientAudioCtx.createOscillator();
+            const modGain = ambientAudioCtx.createGain();
+            mod.frequency.value = 0.2 + idx * 0.08;
+            modGain.gain.value = 0.04;
+            mod.connect(modGain);
+            modGain.connect(gain.gain);
+
+            osc.connect(gain);
+            gain.connect(ambientMasterGain);
+            osc.start();
+            mod.start();
+            activeAmbientNodes.push(osc, gain, mod, modGain);
+          });
+        }
+
+        const activeBtn = document.querySelector(`.sound-btn[data-sound="${type}"]`);
+        if (activeBtn) {
+          activeBtn.classList.add('btn-selected-red');
+          activeBtn.setAttribute('aria-pressed', 'true');
+          activeBtn.querySelector('.sound-indicator')?.classList.remove('hidden');
+          const badge = document.getElementById('audioStateBadge');
+          badge.textContent = `播放中・${activeBtn.querySelector('.font-extrabold').textContent}`;
+          badge.className = 'text-xs px-2.5 py-1 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48] font-extrabold shrink-0';
+        }
+      } catch {
+        stopSound();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        if (currentAmbientSound && ambientAudioCtx && ambientAudioCtx.state === 'suspended') {
+          ambientAudioCtx.resume().catch(() => {});
+        }
+        if (typeof foodAudioCtx !== 'undefined' && foodAudioCtx && foodAudioCtx.state === 'suspended') {
+          foodAudioCtx.resume().catch(() => {});
+        }
+      } else if (typeof foodState !== 'undefined') {
+        foodState.isPressed = false;
+        foodState.lastCrackStep = 0;
+      }
+    });
+
+    document.querySelectorAll('.sound-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = btn.dataset.sound;
+        if (currentAmbientSound === s) stopSound();
+        else playSound(s);
+      });
+    });
+
+    document.getElementById('stopAudioBtn').addEventListener('click', stopSound);
+
+    const volumeSlider = document.getElementById('volumeSlider');
+    volumeSlider.addEventListener('input', () => {
+      const v = Number(volumeSlider.value);
+      document.getElementById('volumeLabel').textContent = `${v}%`;
+      if (ambientMasterGain && ambientAudioCtx) {
+        ambientMasterGain.gain.setTargetAtTime((v / 100) * 0.45, ambientAudioCtx.currentTime, 0.05);
+      }
+    });
+
+    // 4-7-8 呼吸引導器（時間戳精準倒數）
+    let breathInterval = null;
+    let breathRunning = false;
+    let breathStartTimestamp = 0;
+    const breathCircle = document.getElementById('breathCircle');
+    const breathPhase = document.getElementById('breathPhase');
+    const breathCount = document.getElementById('breathCount');
+
+    function updateBreathFrame() {
+      if (!breathRunning) return;
+      const elapsedSec = Math.floor((Date.now() - breathStartTimestamp) / 1000);
+      const cyclePos = elapsedSec % 19;
+
+      if (cyclePos < 4) {
+        breathPhase.textContent = '吸氣';
+        breathCount.textContent = 4 - cyclePos;
+        breathCircle.style.transform = 'scale(1.18)';
+        breathCircle.style.backgroundColor = '#FFCCD5';
+      } else if (cyclePos < 11) {
+        breathPhase.textContent = '屏息';
+        breathCount.textContent = 11 - cyclePos;
+        breathCircle.style.transform = 'scale(1.18)';
+        breathCircle.style.backgroundColor = '#F3F0FA';
+      } else {
+        breathPhase.textContent = '吐氣';
+        breathCount.textContent = 19 - cyclePos;
+        breathCircle.style.transform = 'scale(0.9)';
+        breathCircle.style.backgroundColor = '#EAF4F4';
+      }
+    }
+
+    function startBreathCycle() {
+      if (breathInterval) clearInterval(breathInterval);
+      breathRunning = true;
+      breathStartTimestamp = Date.now();
+      updateBreathFrame();
+      breathInterval = setInterval(updateBreathFrame, 250);
+    }
+
+    document.getElementById('startBreathBtn').addEventListener('click', () => {
+      if (breathRunning) return;
+      startBreathCycle();
+    });
+
+    document.getElementById('resetBreathBtn').addEventListener('click', () => {
+      breathRunning = false;
+      if (breathInterval) clearInterval(breathInterval);
+      breathInterval = null;
+      breathPhase.textContent = '準備開始';
+      breathCount.textContent = '--';
+      breathCircle.style.transform = 'scale(1)';
+      breathCircle.style.backgroundColor = '#EAF4F4';
+    });
+
+    // =========================================================
+    // 8. 第五頁：歷史紀錄（含月份篩選、JSON 備份還原）與每月一次分析圖（#page-5）
+    // =========================================================
+    let includeSampleMonths = true;
+    let monthlyChartInstance = null;
+
+    function aggregateMonthlySeries(includeSamples) {
+      const realRecords = getRecords();
+      const monthMap = new Map();
+
+      if (includeSamples) {
+        getSeedSampleMonths().forEach(s => {
+          monthMap.set(s.month, {
+            month: s.month,
+            bsrsTotal: s.bsrsTotal,
+            phq9Total: s.phq9Total,
+            count: 1,
+            isSample: true
+          });
+        });
+      }
+
+      const groupedReal = {};
+      realRecords.forEach(r => {
+        const m = r.month || CURRENT_MONTH;
+        if (!groupedReal[m]) groupedReal[m] = [];
+        groupedReal[m].push(r);
+      });
+
+      Object.entries(groupedReal).forEach(([m, list]) => {
+        const latest = list[list.length - 1];
+        monthMap.set(m, {
+          month: m,
+          bsrsTotal: latest.bsrsTotal,
+          phq9Total: latest.phq9Total,
+          count: list.length,
+          isSample: false
+        });
+      });
+
+      return Array.from(monthMap.values()).sort((a, b) => a.month.localeCompare(b.month));
+    }
+
+    function syncHistoryMonthFilterOptions(realRecords) {
+      const filterEl = document.getElementById('historyMonthFilter');
+      if (!filterEl) return;
+      const prevVal = filterEl.value || 'ALL';
+      const months = Array.from(new Set(realRecords.map(r => r.month || CURRENT_MONTH))).sort().reverse();
+
+      filterEl.innerHTML = '<option value="ALL">全部月份</option>';
+      months.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        filterEl.appendChild(opt);
+      });
+
+      filterEl.value = months.includes(prevVal) ? prevVal : 'ALL';
+    }
+
+    function renderPage5ChartAndHistory() {
+      const series = aggregateMonthlySeries(includeSampleMonths);
+      const labels = series.length ? series.map(s => `${s.month}${s.isSample ? '(範例)' : ''}`) : [CURRENT_MONTH];
+      const bsrsData = series.length ? series.map(s => s.bsrsTotal) : [0];
+      const phq9Data = series.length ? series.map(s => s.phq9Total) : [0];
+
+      const chartCanvas = document.getElementById('monthlyImprovementChart');
+      if (chartCanvas) {
+        const ctx = chartCanvas.getContext('2d');
+        if (monthlyChartInstance) monthlyChartInstance.destroy();
+
+        monthlyChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: '心情溫度計 BSRS-5 (0–20分)',
+                data: bsrsData,
+                borderColor: '#E11D48',
+                backgroundColor: 'rgba(255, 204, 213, 0.35)',
+                tension: 0.32,
+                fill: true,
+                pointBackgroundColor: '#881337',
+                pointRadius: 5
+              },
+              {
+                label: '憂鬱量表 PHQ-9 (0–27分)',
+                data: phq9Data,
+                borderColor: '#7C3AED',
+                backgroundColor: 'rgba(155, 130, 219, 0.2)',
+                tension: 0.32,
+                fill: false,
+                pointBackgroundColor: '#5B4886',
+                pointRadius: 5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { min: 0, max: 27, ticks: { stepSize: 5 } }
+            },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } }
+              }
+            }
+          }
+        });
+      }
+
+      const titleEl = document.getElementById('monthlyDiffSummaryTitle');
+      const detailEl = document.getElementById('monthlyDiffDetailText');
+      const pillEl = document.getElementById('improvementStatusPill');
+      const goalEvalEl = document.getElementById('monthlyGoalEvalText');
+
+      const currentGoal = getMonthlyGoalFor(CURRENT_MONTH);
+
+      if (series.length >= 2) {
+        const curr = series[series.length - 1];
+        const prev = series[series.length - 2];
+        const diffBsrs = curr.bsrsTotal - prev.bsrsTotal;
+        const diffPhq9 = curr.phq9Total - prev.phq9Total;
+
+        const fmtDiff = (d) => {
+          if (d < 0) return `下降 ${Math.abs(d)} 分（有改善 📉✨）`;
+          if (d === 0) return '持平（0 分）';
+          return `上升 ${d} 分（需多加留意 📈）`;
+        };
+
+        const improved = diffBsrs < 0 || diffPhq9 < 0;
+        const worsened = diffBsrs > 0 && diffPhq9 > 0;
+
+        pillEl.textContent = improved ? '📉 狀況逐步改善' : (worsened ? '📈 負荷上升留意' : '⚖️ 狀態平穩維持');
+        titleEl.textContent = `${curr.month} 與 ${prev.month} 跨月變化對比`;
+        detailEl.innerHTML =
+          `• 心情溫度計（BSRS-5）：<b>${prev.bsrsTotal} 分 → ${curr.bsrsTotal} 分</b>，${fmtDiff(diffBsrs)}<br>` +
+          `• 憂鬱量表（PHQ-9）：<b>${prev.phq9Total} 分 → ${curr.phq9Total} 分</b>，${fmtDiff(diffPhq9)}`;
+
+        const bsrsGoalMet = curr.bsrsTotal <= currentGoal.targetBsrsMax;
+        const phq9GoalMet = curr.phq9Total <= currentGoal.targetPhq9Max;
+        goalEvalEl.innerHTML =
+          `對照第 4 頁設定的本月（<b>${CURRENT_MONTH}</b>）理想目標（BSRS-5 ≤ ${currentGoal.targetBsrsMax} 分、PHQ-9 ≤ ${currentGoal.targetPhq9Max} 分）：<br>` +
+          `• 心情溫度計：${bsrsGoalMet ? '<b class="text-[#3E8267]">✅ 已達標！</b>' : `<b class="text-[#881337]">尚需再降 ${curr.bsrsTotal - currentGoal.targetBsrsMax} 分達標</b>`}<br>` +
+          `• 憂鬱量表 PHQ-9：${phq9GoalMet ? '<b class="text-[#3E8267]">✅ 已達標！</b>' : `<b class="text-[#881337]">尚需再降 ${curr.phq9Total - currentGoal.targetPhq9Max} 分達標</b>`}`;
+      } else if (series.length === 1) {
+        const only = series[0];
+        pillEl.textContent = '🌱 首月基準建立';
+        titleEl.textContent = `${only.month} 首次月度基準紀錄`;
+        detailEl.innerHTML = `目前僅有 1 個月份數據（BSRS-5：<b>${only.bsrsTotal} 分</b>、PHQ-9：<b>${only.phq9Total} 分</b>）。下個月完成評估後即可自動計算跨月改善幅度！`;
+        const bsrsGoalMet = only.bsrsTotal <= currentGoal.targetBsrsMax;
+        const phq9GoalMet = only.phq9Total <= currentGoal.targetPhq9Max;
+        goalEvalEl.innerHTML =
+          `對照第 4 頁目標（BSRS-5 ≤ ${currentGoal.targetBsrsMax} 分、PHQ-9 ≤ ${currentGoal.targetPhq9Max} 分）：` +
+          `心情溫度計 ${bsrsGoalMet ? '✅ 達標' : '未達標'}、PHQ-9 ${phq9GoalMet ? '✅ 達標' : '未達標'}。`;
+      } else {
+        pillEl.textContent = '尚無真實紀錄';
+        titleEl.textContent = '尚未有個人真實測驗紀錄';
+        detailEl.textContent = '請先至第 3 頁送出第一份官方雙量表評估，或切換至「含歷史趨勢範例」預覽跨月分析圖。';
+        goalEvalEl.textContent = `第 4 頁本月目標門檻：BSRS-5 ≤ ${currentGoal.targetBsrsMax} 分、PHQ-9 ≤ ${currentGoal.targetPhq9Max} 分。`;
+      }
+
+      const listEl = document.getElementById('historyRecordsList');
+      const realRecords = getRecords();
+      syncHistoryMonthFilterOptions(realRecords);
+      const selectedMonth = document.getElementById('historyMonthFilter')?.value || 'ALL';
+      const filteredRecords = selectedMonth === 'ALL'
+        ? realRecords
+        : realRecords.filter(r => (r.month || CURRENT_MONTH) === selectedMonth);
+
+      listEl.innerHTML = '';
+
+      if (!filteredRecords.length) {
+        listEl.innerHTML = '<p class="text-xs sm:text-sm text-gray-500 py-3">目前尚無符合條件的個人真實評估紀錄，請前往第 3 頁填寫並送出官方雙量表！</p>';
+      } else {
+        [...filteredRecords].reverse().forEach(rec => {
+          const dimsHtml = (rec.topDims || [])
+            .map(d => `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#FFCCD5] text-[#881337] border border-[#E11D48]/40">#${d}</span>`)
+            .join(' ');
+
+          const targetB = rec.goalTargetBsrs ?? currentGoal.targetBsrsMax;
+          const targetP = rec.goalTargetPhq9 ?? currentGoal.targetPhq9Max;
+          const metBoth = rec.bsrsTotal <= targetB && rec.phq9Total <= targetP;
+
+          const item = document.createElement('div');
+          item.className = 'p-4 rounded-2xl bg-[#FDFBF7] border-2 border-[#E11D48]/20 space-y-2';
+          item.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="px-2.5 py-0.5 rounded-full bg-[#FFE2E8] text-[#881337] font-extrabold">🌡️ BSRS-5：${rec.bsrsTotal}/20 分（${rec.bsrsLevel.split('（')[0]}）</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-[#F3F0FA] text-[#5B4886] font-extrabold">📋 PHQ-9：${rec.phq9Total}/27 分（${rec.phq9Level.split('（')[0]}）</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-white border border-gray-200 text-[#2F3E46] font-bold">${rec.roleType}</span>
+                <span class="px-2.5 py-0.5 rounded-full ${metBoth ? 'bg-[#EAF4F4] text-[#3E8267]' : 'bg-amber-50 text-amber-900'} font-extrabold">
+                  ${metBoth ? '🎯 符合當月目標' : `🎯 目標 ≤${targetB}/${targetP}`}
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-500 font-bold">${rec.date}</span>
+                <button type="button" class="delete-rec-btn pop-btn text-xs px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-[#881337] border border-[#E11D48]/45 font-bold cursor-pointer">
+                  刪除
+                </button>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-[#2F3E46] leading-relaxed bg-white p-3 rounded-xl border border-[#6B9080]/15">${rec.summaryText}</p>
+            ${rec.noteText ? `<div class="text-xs text-[#52796F]">📝 補充情境：${rec.noteText}</div>` : ''}
+            ${dimsHtml ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${dimsHtml}</div>` : ''}
+          `;
+
+          item.querySelector('.delete-rec-btn').addEventListener('click', () => {
+            const updated = getRecords().filter(r => r.id !== rec.id);
+            saveRecords(updated);
+            renderPage5ChartAndHistory();
+            showCuteToast('🗑️ 已刪除該筆評估紀錄');
+          });
+
+          listEl.appendChild(item);
+        });
+      }
+    }
+
+    document.getElementById('historyMonthFilter').addEventListener('change', renderPage5ChartAndHistory);
+
+    document.getElementById('modeWithSampleBtn').addEventListener('click', () => {
+      includeSampleMonths = true;
+      document.getElementById('modeWithSampleBtn').classList.add('btn-selected-red');
+      document.getElementById('modeWithSampleBtn').setAttribute('aria-pressed', 'true');
+      document.getElementById('modeRealOnlyBtn').classList.remove('btn-selected-red');
+      document.getElementById('modeRealOnlyBtn').setAttribute('aria-pressed', 'false');
+      renderPage5ChartAndHistory();
+    });
+
+    document.getElementById('modeRealOnlyBtn').addEventListener('click', () => {
+      includeSampleMonths = false;
+      document.getElementById('modeRealOnlyBtn').classList.add('btn-selected-red');
+      document.getElementById('modeRealOnlyBtn').setAttribute('aria-pressed', 'true');
+      document.getElementById('modeWithSampleBtn').classList.remove('btn-selected-red');
+      document.getElementById('modeWithSampleBtn').setAttribute('aria-pressed', 'false');
+      renderPage5ChartAndHistory();
+    });
+
+    document.getElementById('clearAllRecordsBtn').addEventListener('click', async () => {
+      const ok = await showCustomConfirm({
+        title: '🗑️ 清空歷史評估紀錄',
+        message: '確定要清空全部個人歷史評估紀錄嗎？建議可先按上方「匯出備份檔」保存資料喔！',
+        okText: '確定清空',
+        cancelText: '保留紀錄'
+      });
+      if (!ok) return;
+      saveRecords([]);
+      renderPage5ChartAndHistory();
+      showCuteToast('🧹 已清空全部個人歷史評估紀錄');
+    });
+
+    // 匯出 JSON 備份檔（包含第 6 頁脆皮捏捏統計）
+    document.getElementById('exportBackupBtn').addEventListener('click', () => {
+      const payload = {
+        app: 'AI心晴日記壓力管理',
+        version: 'mobile-pwa-6page-v1',
+        exportedAt: new Date().toISOString(),
+        identity: getIdentity(),
+        profile: getProfile(),
+        monthlyGoals: getAllMonthlyGoals(),
+        records: getRecords(),
+        squishyStats: typeof getSquishyStats === 'function' ? getSquishyStats() : null
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ai-mood-6page-backup-${CURRENT_MONTH}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showCuteToast('📤 已匯出完整備份檔（含第6頁脆皮捏捏數據）！');
+    });
+
+    // 匯入 JSON 備份還原
+    document.getElementById('importBackupInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (parsed.identity) {
+            userIdentity = { ...defaultIdentity, ...parsed.identity };
+            saveIdentity(userIdentity);
+          }
+          if (parsed.profile) {
+            userProfile = { ...defaultProfile, ...parsed.profile };
+            saveProfile(userProfile);
+          }
+          if (parsed.monthlyGoals && typeof parsed.monthlyGoals === 'object') {
+            saveAllMonthlyGoals(parsed.monthlyGoals);
+          }
+          if (Array.isArray(parsed.records)) {
+            saveRecords(parsed.records);
+          }
+          if (parsed.squishyStats && typeof applySquishyStats === 'function') {
+            applySquishyStats(parsed.squishyStats);
+          }
+          updateWorkspaceHeader();
+          renderPage5ChartAndHistory();
+          showCuteToast('📥 備份資料已成功還原！');
+        } catch {
+          showCuteToast('❌ 備份檔格式錯誤，無法還原');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // =========================================================
+    // 9. 第六頁：食物系脆皮捏捏樂 ASMR 舒壓館邏輯（#page-6）
+    // =========================================================
+    let foodAudioCtx = null;
+    let foodSoundEnabled = true;
+
+    function getFoodAudioCtx() {
+      if (!foodSoundEnabled) return null;
+      try {
+        if (!foodAudioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          foodAudioCtx = new AC();
+        }
+        if (foodAudioCtx.state === 'suspended') {
+          foodAudioCtx.resume();
+        }
+        return foodAudioCtx;
+      } catch {
+        return null;
+      }
+    }
+
+    function getFoodVolumeGain() {
+      return Number(document.getElementById('foodVolumeSlider').value) / 100;
+    }
+
+    function playFoodCrispySound(foodKey, power = 1) {
+      const ctx = getFoodAudioCtx();
+      const vol = getFoodVolumeGain();
+      if (!ctx || vol <= 0) return;
+
+      const now = ctx.currentTime;
+      const clampedPower = Math.min(1.35, Math.max(0.45, power));
+      const bursts = foodKey === 'tanghulu' ? 6 : 8;
+
+      const freqBase =
+        foodKey === 'tanghulu' ? 2800 :
+        foodKey === 'friedchicken' ? 1650 :
+        foodKey === 'canele' ? 2100 : 1950;
+
+      for (let i = 0; i < bursts; i++) {
+        const delay = i * (0.012 + Math.random() * 0.018);
+        const dur = foodKey === 'tanghulu' ? 0.022 : 0.032 + Math.random() * 0.024;
+        const length = Math.max(64, Math.floor(ctx.sampleRate * dur));
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let j = 0; j < length; j++) {
+          const decay = Math.pow(1 - j / length, foodKey === 'tanghulu' ? 2.8 : 1.9);
+          const crispImpulse = Math.random() > 0.68 ? (Math.random() * 2 - 1) : (Math.random() * 0.35 - 0.175);
+          data[j] = crispImpulse * decay;
+        }
+
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = freqBase + Math.random() * 1900;
+        filter.Q.value = foodKey === 'tanghulu' ? 2.2 : 1.25;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.42 * vol * clampedPower, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(now + delay);
+      }
+    }
+
+    function playSoftFillingSound(foodKey) {
+      const ctx = getFoodAudioCtx();
+      const vol = getFoodVolumeGain();
+      if (!ctx || vol <= 0) return;
+
+      const now = ctx.currentTime;
+      const dur = 0.18;
+      const length = Math.floor(ctx.sampleRate * dur);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      let prev = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        prev = (prev + 0.075 * white) / 1.075;
+        const env = Math.sin((i / length) * Math.PI);
+        data[i] = prev * env * 2.5;
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      const startFreq = foodKey === 'cheesedog' ? 520 : 680;
+      filter.frequency.setValueAtTime(startFreq, now);
+      filter.frequency.exponentialRampToValueAtTime(210, now + dur);
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.34 * vol;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+    }
+
+    function playFoodReboundSound(isWorryBurst = false) {
+      const ctx = getFoodAudioCtx();
+      const vol = getFoodVolumeGain();
+      if (!ctx || vol <= 0) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = isWorryBurst ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(isWorryBurst ? 340 : 250, now);
+      osc.frequency.exponentialRampToValueAtTime(isWorryBurst ? 780 : 510, now + 0.15);
+
+      gain.gain.setValueAtTime(0.2 * vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    }
+
+    const FOODS = {
+      tanghulu: {
+        name: '🍓 脆皮糖葫蘆',
+        shellColor: '#FF4D6D',
+        innerColor: '#FFCCD5',
+        glazeStroke: 'rgba(255, 255, 255, 0.88)',
+        crackColor: '#FFF5F7',
+        crumbColors: ['#FF4D6D', '#FF8FAB', '#FFF0F5', '#FFE5EC']
+      },
+      cheesedog: {
+        name: '🧀 脆皮起司熱狗棒',
+        shellColor: '#F4A261',
+        innerColor: '#FDE047',
+        glazeStroke: '#FEF08A',
+        crackColor: '#FEF9C3',
+        crumbColors: ['#F4A261', '#FDE047', '#FBBF24', '#FFFBEB']
+      },
+      canele: {
+        name: '🥐 焦糖可麗露',
+        shellColor: '#8C4A27',
+        innerColor: '#F5D08A',
+        glazeStroke: '#D97706',
+        crackColor: '#FDE68A',
+        crumbColors: ['#8C4A27', '#B45309', '#F5D08A', '#FEF3C7']
+      },
+      friedchicken: {
+        name: '🍗 酥脆炸雞腿排',
+        shellColor: '#E07A22',
+        innerColor: '#FFE5D9',
+        glazeStroke: '#FDBA74',
+        crackColor: '#FFF7ED',
+        crumbColors: ['#E07A22', '#FDBA74', '#F59E0B', '#FFE5D9']
+      }
+    };
+
+    let currentFoodKey = 'tanghulu';
+    let foodModeKey = 'crisp'; // 'crisp' 硬脆外殼模式 | 'soft' 軟嫩內餡模式
+    let squishCount = 0;
+    let crunchCombo = 0;
+    let worryCrushedCount = 0;
+    let activeWorry = '';
+
+    function getSquishyStats() {
+      return {
+        squishCount,
+        crunchCombo,
+        worryCrushedCount,
+        currentFoodKey,
+        foodModeKey
+      };
+    }
+
+    function persistSquishyStats() {
+      StorageAdapter.setJSON(SQUISHY_STATS_STORAGE, getSquishyStats());
+    }
+
+    function applySquishyStats(saved) {
+      if (!saved || typeof saved !== 'object') return;
+      squishCount = Number(saved.squishCount) || 0;
+      crunchCombo = Number(saved.crunchCombo) || 0;
+      worryCrushedCount = Number(saved.worryCrushedCount) || 0;
+      refreshFoodStatsUI();
+      persistSquishyStats();
+    }
+
+    const foodState = {
+      scaleX: 1,
+      scaleY: 1,
+      velX: 0,
+      velY: 0,
+      targetScaleX: 1,
+      targetScaleY: 1,
+      offsetX: 0,
+      offsetY: 0,
+      isPressed: false,
+      pressure: 0,
+      crackLevel: 0,
+      lastCrackStep: 0,
+      cracks: [],
+      particles: []
+    };
+
+    function createFoodCrackLine(scale = 1) {
+      const startAngle = Math.random() * Math.PI * 2;
+      const startR = 12 + Math.random() * 28;
+      const pts = [{ x: Math.cos(startAngle) * startR, y: Math.sin(startAngle) * startR }];
+
+      let angle = startAngle + (Math.random() - 0.5) * 0.7;
+      let cx = pts[0].x;
+      let cy = pts[0].y;
+      const segs = 4 + Math.floor(Math.random() * 4);
+
+      for (let i = 0; i < segs; i++) {
+        const stepLen = (12 + Math.random() * 16) * scale;
+        angle += (Math.random() - 0.5) * 1.15;
+        cx += Math.cos(angle) * stepLen;
+        cy += Math.sin(angle) * stepLen;
+        pts.push({ x: cx, y: cy });
+      }
+      return pts;
+    }
+
+    function addFoodParticles(x, y, count = 12, popupLabel = '') {
+      const palette = FOODS[currentFoodKey].crumbColors;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 5.2;
+        foodState.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.2,
+          size: 3 + Math.random() * 5,
+          color: palette[i % palette.length],
+          alpha: 1,
+          rot: Math.random() * Math.PI,
+          vRot: (Math.random() - 0.5) * 0.25,
+          kind: i % 2 === 0 ? 'crumb' : 'dot'
+        });
+      }
+
+      if (popupLabel) {
+        foodState.particles.push({
+          x,
+          y: y - 18,
+          vx: 0,
+          vy: -1.6,
+          alpha: 1,
+          kind: 'text',
+          label: popupLabel
+        });
+      }
+    }
+
+    function refreshFoodStatsUI() {
+      document.getElementById('squishCountVal').textContent = squishCount;
+      document.getElementById('crunchComboVal').textContent = crunchCombo;
+      document.getElementById('worryCrushedVal').textContent = worryCrushedCount;
+    }
+
+    function refreshFoodPressureUI() {
+      const pct = Math.round(foodState.pressure * 100);
+      document.getElementById('pressureBar').style.width = `${pct}%`;
+      const statusEl = document.getElementById('pressureStatusLabel');
+      if (foodModeKey === 'soft') {
+        statusEl.textContent = `${pct}%（軟嫩內餡回彈中）`;
+      } else if (foodState.crackLevel >= 80) {
+        statusEl.textContent = `${pct}%（外殼酥脆裂開 ✨）`;
+      } else {
+        statusEl.textContent = `${pct}%（脆皮受壓累積中）`;
+      }
+    }
+
+    const foodStageEl = document.getElementById('foodStage');
+    const foodCanvasEl = document.getElementById('foodCanvas');
+    const foodCtx = foodCanvasEl.getContext('2d');
+    let foodStageW = 360;
+    let foodStageH = 300;
+
+    function resizeFoodCanvas() {
+      const rect = foodStageEl.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      foodStageW = Math.max(260, rect.width || 340);
+      foodStageH = Math.max(240, rect.height || 288);
+      foodCanvasEl.width = foodStageW * dpr;
+      foodCanvasEl.height = foodStageH * dpr;
+      foodCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeFoodCanvas);
+    resizeFoodCanvas();
+
+    function drawFoodShape(food, r) {
+      if (food === 'tanghulu') {
+        foodCtx.fillStyle = '#D4A373';
+        foodCtx.fillRect(-5, r * 0.45, 10, r * 0.85);
+
+        const centers = [
+          { x: 0, y: -r * 0.56, rad: r * 0.34 },
+          { x: 0, y: -r * 0.04, rad: r * 0.38 },
+          { x: 0, y: r * 0.46, rad: r * 0.34 }
+        ];
+        centers.forEach(c => {
+          foodCtx.beginPath();
+          foodCtx.arc(c.x, c.y, c.rad, 0, Math.PI * 2);
+          foodCtx.fillStyle = FOODS.tanghulu.shellColor;
+          foodCtx.fill();
+          foodCtx.lineWidth = 3.5;
+          foodCtx.strokeStyle = FOODS.tanghulu.glazeStroke;
+          foodCtx.stroke();
+
+          foodCtx.beginPath();
+          foodCtx.ellipse(c.x - c.rad * 0.32, c.y - c.rad * 0.28, c.rad * 0.22, c.rad * 0.09, -0.5, 0, Math.PI * 2);
+          foodCtx.fillStyle = 'rgba(255,255,255,0.75)';
+          foodCtx.fill();
+        });
+      } else if (food === 'cheesedog') {
+        foodCtx.fillStyle = '#D4A373';
+        foodCtx.fillRect(-5, r * 0.52, 10, r * 0.82);
+
+        foodCtx.beginPath();
+        foodCtx.roundRect(-r * 0.48, -r * 0.88, r * 0.96, r * 1.52, r * 0.46);
+        foodCtx.fillStyle = FOODS.cheesedog.shellColor;
+        foodCtx.fill();
+        foodCtx.lineWidth = 4;
+        foodCtx.strokeStyle = FOODS.cheesedog.glazeStroke;
+        foodCtx.stroke();
+
+        foodCtx.strokeStyle = '#FEF08A';
+        foodCtx.lineWidth = 3;
+        foodCtx.beginPath();
+        foodCtx.moveTo(-r * 0.25, -r * 0.55);
+        foodCtx.quadraticCurveTo(0, -r * 0.2, r * 0.25, -r * 0.55);
+        foodCtx.stroke();
+      } else if (food === 'canele') {
+        foodCtx.beginPath();
+        foodCtx.moveTo(-r * 0.56, -r * 0.72);
+        foodCtx.quadraticCurveTo(0, -r * 0.92, r * 0.56, -r * 0.72);
+        foodCtx.lineTo(r * 0.78, r * 0.72);
+        foodCtx.quadraticCurveTo(0, r * 0.92, -r * 0.78, r * 0.72);
+        foodCtx.closePath();
+        foodCtx.fillStyle = FOODS.canele.shellColor;
+        foodCtx.fill();
+        foodCtx.lineWidth = 4;
+        foodCtx.strokeStyle = FOODS.canele.glazeStroke;
+        foodCtx.stroke();
+
+        foodCtx.strokeStyle = 'rgba(253, 230, 138, 0.45)';
+        foodCtx.lineWidth = 2.5;
+        [-r * 0.25, r * 0.25].forEach(xPos => {
+          foodCtx.beginPath();
+          foodCtx.moveTo(xPos * 0.8, -r * 0.65);
+          foodCtx.lineTo(xPos * 1.15, r * 0.68);
+          foodCtx.stroke();
+        });
+      } else {
+        foodCtx.fillStyle = '#FFF5EB';
+        foodCtx.strokeStyle = '#E07A22';
+        foodCtx.lineWidth = 3;
+        foodCtx.beginPath();
+        foodCtx.roundRect(r * 0.35, -r * 0.18, r * 0.75, r * 0.36, 12);
+        foodCtx.fill();
+        foodCtx.stroke();
+
+        foodCtx.beginPath();
+        foodCtx.ellipse(-r * 0.12, 0, r * 0.82, r * 0.68, -0.18, 0, Math.PI * 2);
+        foodCtx.fillStyle = FOODS.friedchicken.shellColor;
+        foodCtx.fill();
+        foodCtx.lineWidth = 4.5;
+        foodCtx.strokeStyle = FOODS.friedchicken.glazeStroke;
+        foodCtx.stroke();
+
+        foodCtx.fillStyle = '#FEF3C7';
+        [
+          [-0.45, -0.25], [-0.15, -0.35], [0.15, -0.15],
+          [-0.35, 0.2], [0.05, 0.25], [-0.55, 0.05]
+        ].forEach(([dx, dy]) => {
+          foodCtx.beginPath();
+          foodCtx.arc(r * dx, r * dy, 4, 0, Math.PI * 2);
+          foodCtx.fill();
+        });
+      }
+    }
+
+    function renderFoodCanvas() {
+      foodCtx.clearRect(0, 0, foodStageW, foodStageH);
+      const food = FOODS[currentFoodKey];
+      const cx = foodStageW / 2 + foodState.offsetX;
+      const cy = foodStageH / 2 + 6 + foodState.offsetY;
+      const r = Math.min(foodStageW, foodStageH) * 0.34;
+
+      foodCtx.save();
+      foodCtx.beginPath();
+      foodCtx.ellipse(cx, cy + r * 0.88 * foodState.scaleY, r * 0.82 * foodState.scaleX, r * 0.18, 0, 0, Math.PI * 2);
+      foodCtx.fillStyle = 'rgba(136, 19, 55, 0.12)';
+      foodCtx.fill();
+      foodCtx.restore();
+
+      foodCtx.save();
+      foodCtx.translate(cx, cy);
+      foodCtx.scale(foodState.scaleX, foodState.scaleY);
+
+      drawFoodShape(currentFoodKey, r);
+
+      if (foodModeKey === 'crisp' && foodState.cracks.length > 0) {
+        foodCtx.save();
+        foodCtx.strokeStyle = food.crackColor;
+        foodCtx.lineWidth = 2.6;
+        foodCtx.lineCap = 'round';
+        foodCtx.lineJoin = 'round';
+        foodState.cracks.forEach(line => {
+          if (line.length < 2) return;
+          foodCtx.beginPath();
+          foodCtx.moveTo(line[0].x, line[0].y);
+          for (let i = 1; i < line.length; i++) {
+            foodCtx.lineTo(line[i].x, line[i].y);
+          }
+          foodCtx.stroke();
+        });
+        foodCtx.restore();
+      }
+
+      if (activeWorry) {
+        foodCtx.save();
+        const w = Math.min(r * 1.65, Math.max(92, activeWorry.length * 16 + 26));
+        const h = 30;
+        foodCtx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        foodCtx.strokeStyle = '#E11D48';
+        foodCtx.lineWidth = 2;
+        foodCtx.beginPath();
+        foodCtx.roundRect(-w / 2, -h / 2, w, h, 12);
+        foodCtx.fill();
+        foodCtx.stroke();
+
+        foodCtx.fillStyle = '#881337';
+        foodCtx.font = 'bold 13px -apple-system, "Noto Sans TC", sans-serif';
+        foodCtx.textAlign = 'center';
+        foodCtx.textBaseline = 'middle';
+        foodCtx.fillText(`🏷️ ${activeWorry}`, 0, 0);
+        foodCtx.restore();
+      }
+
+      foodCtx.restore();
+
+      for (let i = foodState.particles.length - 1; i >= 0; i--) {
+        const p = foodState.particles[i];
+        foodCtx.save();
+        foodCtx.globalAlpha = Math.max(0, p.alpha);
+        foodCtx.translate(p.x, p.y);
+        if (p.kind === 'text') {
+          foodCtx.font = 'bold 15px -apple-system, "Noto Sans TC", sans-serif';
+          foodCtx.fillStyle = '#881337';
+          foodCtx.textAlign = 'center';
+          foodCtx.fillText(p.label, 0, 0);
+        } else {
+          foodCtx.rotate(p.rot);
+          foodCtx.fillStyle = p.color;
+          if (p.kind === 'crumb') {
+            foodCtx.beginPath();
+            foodCtx.moveTo(-p.size, -p.size * 0.55);
+            foodCtx.lineTo(p.size, -p.size * 0.25);
+            foodCtx.lineTo(p.size * 0.25, p.size);
+            foodCtx.closePath();
+            foodCtx.fill();
+          } else {
+            foodCtx.beginPath();
+            foodCtx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
+            foodCtx.fill();
+          }
+        }
+        foodCtx.restore();
+      }
+    }
+
+    function stepFoodPhysics() {
+      if (foodState.isPressed) {
+        const speed = foodModeKey === 'crisp' ? 0.032 : 0.025;
+        foodState.pressure = Math.min(1, foodState.pressure + speed);
+        foodState.targetScaleX = 1 + foodState.pressure * 0.34;
+        foodState.targetScaleY = 1 - foodState.pressure * 0.34;
+
+        if (foodModeKey === 'crisp') {
+          const step = Math.floor(foodState.pressure * 4);
+          if (step > foodState.lastCrackStep) {
+            foodState.lastCrackStep = step;
+            foodState.crackLevel = Math.min(100, foodState.crackLevel + 25);
+            foodState.cracks.push(createFoodCrackLine(0.85 + foodState.pressure * 0.45));
+            crunchCombo += 1;
+            refreshFoodStatsUI();
+            persistSquishyStats();
+            playFoodCrispySound(currentFoodKey, 0.75 + foodState.pressure * 0.45);
+            triggerHaptic(20);
+            addFoodParticles(foodStageW / 2 + foodState.offsetX, foodStageH / 2 + foodState.offsetY, 7);
+          }
+        }
+        refreshFoodPressureUI();
+      } else {
+        foodState.pressure = Math.max(0, foodState.pressure - (foodModeKey === 'soft' ? 0.02 : 0.04));
+        foodState.targetScaleX = 1;
+        foodState.targetScaleY = 1;
+        foodState.offsetX *= 0.84;
+        foodState.offsetY *= 0.84;
+        refreshFoodPressureUI();
+      }
+
+      const stiffness = foodModeKey === 'soft' ? 0.05 : 0.13;
+      const damping = foodModeKey === 'soft' ? 0.76 : 0.72;
+      foodState.velX = (foodState.velX + (foodState.targetScaleX - foodState.scaleX) * stiffness) * damping;
+      foodState.velY = (foodState.velY + (foodState.targetScaleY - foodState.scaleY) * stiffness) * damping;
+      foodState.scaleX += foodState.velX;
+      foodState.scaleY += foodState.velY;
+
+      for (let i = foodState.particles.length - 1; i >= 0; i--) {
+        const p = foodState.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.kind !== 'text') {
+          p.vy += 0.16;
+          p.rot += p.vRot;
+        }
+        p.alpha -= 0.022;
+        if (p.alpha <= 0) foodState.particles.splice(i, 1);
+      }
+
+      if (currentPageNum === 6) {
+        renderFoodCanvas();
+      }
+      requestAnimationFrame(stepFoodPhysics);
+    }
+
+    let foodStartX = 0;
+    let foodStartY = 0;
+
+    foodStageEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      foodStageEl.setPointerCapture(e.pointerId);
+      foodStartX = e.clientX;
+      foodStartY = e.clientY;
+      foodState.isPressed = true;
+      foodState.lastCrackStep = Math.floor(foodState.pressure * 4);
+      squishCount += 1;
+
+      const rect = foodStageEl.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      if (foodModeKey === 'crisp') {
+        foodState.crackLevel = Math.min(100, foodState.crackLevel + 22);
+        foodState.cracks.push(createFoodCrackLine(0.95));
+        crunchCombo += 1;
+        playFoodCrispySound(currentFoodKey, 1);
+        triggerHaptic([16, 22, 16]);
+        addFoodParticles(px, py, 10);
+      } else {
+        playSoftFillingSound(currentFoodKey);
+        triggerHaptic(15);
+        addFoodParticles(px, py, 6);
+      }
+      refreshFoodStatsUI();
+      persistSquishyStats();
+    });
+
+    foodStageEl.addEventListener('pointermove', (e) => {
+      if (!foodState.isPressed) return;
+      foodState.offsetX = Math.max(-26, Math.min(26, (e.clientX - foodStartX) * 0.32));
+      foodState.offsetY = Math.max(-22, Math.min(22, (e.clientY - foodStartY) * 0.32));
+    });
+
+    function onFoodPointerRelease() {
+      if (!foodState.isPressed) return;
+      const crushedHard = foodState.pressure >= 0.42;
+      foodState.isPressed = false;
+      foodState.lastCrackStep = 0;
+
+      if (activeWorry && crushedHard) {
+        const label = activeWorry;
+        activeWorry = '';
+        worryCrushedCount += 1;
+        refreshFoodStatsUI();
+        persistSquishyStats();
+        playFoodCrispySound(currentFoodKey, 1.25);
+        playFoodReboundSound(true);
+        triggerHaptic([24, 28, 34]);
+        addFoodParticles(foodStageW / 2, foodStageH / 2, 24, `💥「${label}」已捏碎！`);
+        showCuteToast(`✨ 成功把「${label}」捏碎炸開啦！`);
+      } else {
+        playFoodReboundSound(false);
+      }
+    }
+
+    foodStageEl.addEventListener('pointerup', onFoodPointerRelease);
+    foodStageEl.addEventListener('pointercancel', onFoodPointerRelease);
+
+    document.querySelectorAll('.food-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.food;
+        if (!FOODS[key]) return;
+        currentFoodKey = key;
+        document.getElementById('activeFoodLabel').textContent = FOODS[key].name;
+
+        document.querySelectorAll('.food-btn').forEach(b => {
+          const active = b.dataset.food === key;
+          b.classList.toggle('btn-selected-red', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+
+        foodState.cracks = [];
+        foodState.crackLevel = 0;
+        persistSquishyStats();
+        playFoodReboundSound(false);
+      });
+    });
+
+    document.getElementById('modeCrispShellBtn').addEventListener('click', () => {
+      foodModeKey = 'crisp';
+      document.getElementById('modeCrispShellBtn').classList.add('btn-selected-red');
+      document.getElementById('modeCrispShellBtn').setAttribute('aria-pressed', 'true');
+      document.getElementById('modeSoftFillingBtn').classList.remove('btn-selected-red');
+      document.getElementById('modeSoftFillingBtn').setAttribute('aria-pressed', 'false');
+      document.getElementById('stageHintText').textContent =
+        '硬脆外殼模式：按壓累積脆裂紋路與喀滋音效，放開後噴發糖霜/炸衣碎屑並回彈';
+      persistSquishyStats();
+      refreshFoodPressureUI();
+    });
+
+    document.getElementById('modeSoftFillingBtn').addEventListener('click', () => {
+      foodModeKey = 'soft';
+      document.getElementById('modeSoftFillingBtn').classList.add('btn-selected-red');
+      document.getElementById('modeSoftFillingBtn').setAttribute('aria-pressed', 'true');
+      document.getElementById('modeCrispShellBtn').classList.remove('btn-selected-red');
+      document.getElementById('modeCrispShellBtn').setAttribute('aria-pressed', 'false');
+      document.getElementById('stageHintText').textContent =
+        '軟嫩內餡模式：深層柔軟擠壓與綿密回彈，搭配柔和內餡觸感音效';
+      persistSquishyStats();
+      refreshFoodPressureUI();
+    });
+
+    document.getElementById('foodVolumeSlider').addEventListener('input', (e) => {
+      document.getElementById('foodVolumeLabel').textContent = `${e.target.value}%`;
+    });
+
+    document.getElementById('resetCrustBtn').addEventListener('click', () => {
+      foodState.cracks = [];
+      foodState.crackLevel = 0;
+      crunchCombo = 0;
+      refreshFoodStatsUI();
+      persistSquishyStats();
+      playFoodReboundSound(false);
+      addFoodParticles(foodStageW / 2, foodStageH / 2, 12, '✨ 脆皮已還原');
+      showCuteToast('🍯 已還原完整脆皮外層！');
+    });
+
+    document.getElementById('foodSoundToggleBtn').addEventListener('click', () => {
+      foodSoundEnabled = !foodSoundEnabled;
+      const btn = document.getElementById('foodSoundToggleBtn');
+      btn.classList.toggle('btn-selected-red', foodSoundEnabled);
+      btn.setAttribute('aria-pressed', String(foodSoundEnabled));
+      document.getElementById('foodSoundToggleIcon').textContent = foodSoundEnabled ? '🔊' : '🔇';
+      document.getElementById('foodSoundToggleText').textContent = foodSoundEnabled ? 'ASMR 音效開啟' : 'ASMR 音效靜音';
+    });
+
+    function setWorrySticker(text) {
+      const cleaned = (text || '').trim();
+      if (!cleaned) {
+        showCuteToast('請先輸入想捏碎的煩惱文字喔！');
+        return;
+      }
+      activeWorry = cleaned;
+      foodState.cracks = [];
+      foodState.crackLevel = 0;
+      playFoodReboundSound(false);
+      showCuteToast(`🏷️ 已貼上「${cleaned}」，長按用力捏扁並放開捏碎它！`);
+      foodStageEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    document.getElementById('attachWorryBtn').addEventListener('click', () => {
+      const input = document.getElementById('worryInput');
+      setWorrySticker(input.value);
+      input.value = '';
+    });
+
+    document.querySelectorAll('.preset-worry-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setWorrySticker(btn.dataset.worry);
+      });
+    });
+
+    // 載入先前儲存的脆皮捏捏累計統計
+    const savedSquishy = StorageAdapter.getJSON(SQUISHY_STATS_STORAGE, null);
+    if (savedSquishy) {
+      squishCount = Number(savedSquishy.squishCount) || 0;
+      crunchCombo = Number(savedSquishy.crunchCombo) || 0;
+      worryCrushedCount = Number(savedSquishy.worryCrushedCount) || 0;
+      refreshFoodStatsUI();
+    }
+
+    // =========================================================
+    // 10. 初始化量表渲染、脆皮物理迴圈與啟動第一頁純封面
+    // =========================================================
+    renderBsrsQuestions();
+    renderPhq9Questions();
+    renderPhq9FunctionButtons();
+    updateLiveScoreBadges();
+    syncGateFromSaved();
+    requestAnimationFrame(stepFoodPhysics);
+    goToPage(1);
+  </script>
+</body>
+</html>
